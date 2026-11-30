@@ -117,14 +117,19 @@ public class Avisos extends Service {
             JSONObject r = post(MainActivity.DIRECCION + "api/disp/avisos", pide.toString());
             if (r != null) {
                 JSONArray lista = r.optJSONArray("avisos");
-                String sonidoFinal = null;
+                String sonidoFinal = null; int volFinal = 0; boolean urgFinal = false;
                 for (int k = 0; lista != null && k < lista.length(); k++) {
                     JSONObject a = lista.getJSONObject(k);
                     boolean urg = a.optBoolean("urgente");
+                    String tipo = a.optString("tipo", "");
+                    if (p.getBoolean("porTipo", false) && !tipo.isEmpty() && !p.getBoolean("on_" + tipo, true)) continue;   // v1.7: ese tipo de aviso está apagado
                     mostrar(a.optString("texto"), urg);
-                    sonidoFinal = urg ? p.getString("sonidoVigia", "alarma") : (sonidoFinal == null ? p.getString("sonido", "campana") : sonidoFinal);
+                    String s = sonidoDe(p, tipo, urg);
+                    int vt = p.getBoolean("porTipo", false) && !tipo.isEmpty() ? volumenDe(p, tipo) : 100;   // v1.7: su barrita y el modo reunión
+                    // el del Vigía (urgente) manda siempre; entre iguales, el de más volumen (revisión: antes uno normal más fuerte le ganaba al Vigía)
+                    if (vt > 0 && (sonidoFinal == null || (urg && !urgFinal) || (urg == urgFinal && vt > volFinal))) { sonidoFinal = s; volFinal = vt; urgFinal |= urg; }   // un solo sonido por vuelta; el del Vigía manda
                 }
-                if (sonidoFinal != null) sonar(this, sonidoFinal);   // un solo sonido aunque lleguen varios
+                if (sonidoFinal != null && volFinal > 0) sonar(this, sonidoFinal, volFinal);   // un solo sonido aunque lleguen varios (v1.7: con el volumen de ese tipo)
                 p.edit().putInt("desde", r.optInt("ultimo", p.getInt("desde", 0))).apply();
             }
         } catch (Exception e) { /* sin internet o la Dell apagada: se vuelve a probar en un minuto */ }
@@ -169,21 +174,63 @@ public class Avisos extends Service {
         }
     }
 
+    /** v1.7 (punto 2): cada tipo de aviso con su propio sonido. Sin elegir nada, el de siempre (uno para todo y otro para el Vigía). */
+    static final java.util.Map<String, String> SONIDO_DE = new java.util.HashMap<>();
+    static {
+        String[][] d = {{"compra", "burbuja"}, {"venta", "caja"}, {"venta5", "moneda"}, {"meta_compra", "gota"}, {"meta_venta", "triunfo"}, {"meta_aviso", "campana"},
+                        {"subida", "trino"}, {"bajita", "silbido"}, {"vigia", "alarma"}, {"arreglar", "sirena"}, {"resumen", "cristal"}, {"otro", "campana"}};
+        for (String[] x : d) SONIDO_DE.put(x[0], x[1]);
+    }
+    /** v1.7 · modo reunión: «bajito» = 30 % y «silencio» = nada, salvo los avisos marcados «📌 Siempre» (el Vigía lo trae marcado). */
+    static String modoActual(SharedPreferences p) {
+        String m = p.getString("modo", "normal");
+        long hasta = p.getLong("modo_hasta", 0);
+        if (!"normal".equals(m) && hasta > 0 && System.currentTimeMillis() > hasta) { p.edit().putString("modo", "normal").putLong("modo_hasta", 0).apply(); return "normal"; }
+        return m;
+    }
+    static int volumenDe(SharedPreferences p, String tipo) {
+        if (p.getBoolean("fijo_" + tipo, "vigia".equals(tipo))) return p.getInt("vol_" + tipo, 100);   // «📌 Siempre»: suena con SU volumen, aunque haya reunión o el general esté bajo (revisión 2)
+        int v = Math.round(p.getInt("vol_" + tipo, 100) * Math.max(0, Math.min(100, p.getInt("vol_general", 100))) / 100f);   // la barra general (la misma de la página) baja o sube todo lo demás
+        String m = modoActual(p);
+        if ("silencio".equals(m)) return 0;
+        if ("bajito".equals(m)) return Math.round(v * 0.3f);
+        return v;
+    }
+    static String sonidoDe(SharedPreferences p, String tipo, boolean urgente) {
+        if (!p.getBoolean("porTipo", false) || tipo == null || tipo.isEmpty())
+            return urgente ? p.getString("sonidoVigia", "alarma") : p.getString("sonido", "campana");
+        String def = SONIDO_DE.containsKey(tipo) ? SONIDO_DE.get(tipo) : "campana";
+        return p.getString("son_" + tipo, def);
+    }
+
     /** Suena el sonido elegido. Si «sonar aunque esté en silencio» está prendido, por el canal de alarma (Android lo deja sonar en silencio). */
-    static void sonar(Context c, String nombre) {
-        int id = c.getResources().getIdentifier(nombre, "raw", c.getPackageName());
-        if (id == 0) return;
+    static void sonar(Context c, String nombre) { sonar(c, nombre, 100); }
+    /** v1.7: con volumen (0-100) para cada tipo de aviso. */
+    static void sonar(Context c, String nombre, int vol) {
+        android.net.Uri fuente;
+        final boolean tel = nombre != null && nombre.startsWith("tel:");
+        final String plan_b = tel ? (SONIDO_DE.containsKey(nombre.substring(4)) ? SONIDO_DE.get(nombre.substring(4)) : "campana") : null;
+        if (tel) {   // v1.8: tono del teléfono elegido para ese aviso; si no se puede leer, suena el de siempre de ese aviso (revisión 3)
+            String u = pref(c).getString("uri_" + nombre.substring(4), null);
+            if (u == null) { sonar(c, plan_b, vol); return; }
+            fuente = android.net.Uri.parse(u);
+        } else {
+            int id = c.getResources().getIdentifier(nombre, "raw", c.getPackageName());
+            if (id == 0) return;
+            fuente = android.net.Uri.parse("android.resource://" + c.getPackageName() + "/" + id);
+        }
         boolean silencio = pref(c).getBoolean("silencio", true);
         try {
             MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(silencio ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_NOTIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            mp.setDataSource(c, android.net.Uri.parse("android.resource://" + c.getPackageName() + "/" + id));
+            mp.setDataSource(c, fuente);
+            float v = Math.max(0, Math.min(100, vol)) / 100f; mp.setVolume(v, v);
             mp.setOnCompletionListener(MediaPlayer::release);
             mp.prepare();
             mp.start();
-        } catch (Exception e) { }
+        } catch (Exception e) { if (tel) sonar(c, plan_b, vol); }   // el tono del teléfono no se pudo leer (permiso o borrado): suena el de siempre
     }
 
     static JSONObject post(String url, String cuerpo) throws Exception {

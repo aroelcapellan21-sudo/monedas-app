@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (b != null) tonoTipo = b.getString("tonoTipo");   // revisión 3
         huella = new Huella(this);
         web = new WebView(this);
         WebSettings s = web.getSettings();
@@ -124,6 +125,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
+        if (tonoTipo != null) b.putString("tonoTipo", tonoTipo);   // revisión 3: si Android cierra la app con la lista de tonos abierta
         web.saveState(b);
     }
 
@@ -133,6 +135,34 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("(window.monedasAtras && window.monedasAtras()) ? 1 : 0", valor -> {
             if (!"1".equals(valor)) moveTaskToBack(true);
         });
+    }
+
+    /** v1.8: «🎵 Elegir del teléfono»: abre la lista de tonos del teléfono para ese tipo de aviso; el elegido se guarda (uri_<tipo>). */
+    static final int TONO = 8;
+    String tonoTipo = null;
+    void elegirTono(String tipo) {
+        tonoTipo = tipo;
+        Intent i = new Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER);
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION | android.media.RingtoneManager.TYPE_ALARM | android.media.RingtoneManager.TYPE_RINGTONE);
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false);
+        String u = Avisos.pref(this).getString("uri_" + tipo, null);
+        if (u != null) i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(u));
+        try { startActivityForResult(i, TONO); } catch (Exception e) { js("window.monedasTonoElegido && window.monedasTonoElegido(" + comillas(tipo) + ", null)"); }
+    }
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != TONO || tonoTipo == null) return;
+        String tipo = tonoTipo; tonoTipo = null;
+        Uri u = (res == RESULT_OK && data != null) ? data.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI) : null;
+        String titulo = null;
+        if (u != null) {
+            try { titulo = android.media.RingtoneManager.getRingtone(this, u).getTitle(this); } catch (Exception e) { titulo = null; }
+            if (titulo == null || titulo.isEmpty()) titulo = "Tono del teléfono";   // revisión 3: algunos tonos de MIUI no traen nombre
+            Avisos.pref(this).edit().putString("uri_" + tipo, u.toString()).putString("tit_" + tipo, titulo).putString("son_" + tipo, "tel:" + tipo).putBoolean("porTipo", true).apply();
+        }
+        js("window.monedasTonoElegido && window.monedasTonoElegido(" + comillas(tipo) + ", " + comillas(titulo) + ")");
     }
 
     /** Android 13+: el permiso de notificaciones se pide una vez (sin él, los avisos no se ven). */
@@ -185,6 +215,12 @@ public class MainActivity extends Activity {
                 if (j.has("t_compra")) e.putString("t_compra", j.getString("t_compra"));   // 54: textos de los botones, en el idioma de la página
                 if (j.has("t_moneda")) e.putString("t_moneda", j.getString("t_moneda"));
                 if (j.has("tira_ms")) e.putInt("tira_ms", j.getInt("tira_ms"));
+                if (j.has("porTipo")) e.putBoolean("porTipo", j.getBoolean("porTipo"));   // v1.7: un sonido y un interruptor por cada tipo de aviso
+                java.util.Iterator<String> ks = j.keys();
+                while (ks.hasNext()) { String k = ks.next(); if (k.startsWith("son_")) e.putString(k, j.getString(k)); else if (k.startsWith("on_")) e.putBoolean(k, j.getBoolean(k)); else if (k.startsWith("vol_")) e.putInt(k, j.getInt(k)); else if (k.startsWith("fijo_")) e.putBoolean(k, j.getBoolean(k)); }
+                if (j.has("modo")) e.putString("modo", j.getString("modo"));               // v1.7: modo reunión
+                if (j.has("vol_general")) e.putInt("vol_general", j.getInt("vol_general"));   // v1.7: volumen general, el mismo de la página
+                if (j.has("modo_hasta")) e.putLong("modo_hasta", j.getLong("modo_hasta"));
                 e.apply();
                 runOnUiThread(() -> { pedirPermiso(); Avisos.aplicar(MainActivity.this); });
             } catch (Exception ex) { }
@@ -192,11 +228,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String avisos() {
             android.content.SharedPreferences p = Avisos.pref(MainActivity.this);
             try {
-                return new org.json.JSONObject().put("encendidos", p.getBoolean("encendidos", true)).put("sonido", p.getString("sonido", "campana"))
-                        .put("sonidoVigia", p.getString("sonidoVigia", "alarma")).put("silencio", p.getBoolean("silencio", true)).toString();
+                org.json.JSONObject o = new org.json.JSONObject().put("encendidos", p.getBoolean("encendidos", true)).put("sonido", p.getString("sonido", "campana"))
+                        .put("sonidoVigia", p.getString("sonidoVigia", "alarma")).put("silencio", p.getBoolean("silencio", true))
+                        .put("tipos", true).put("porTipo", p.getBoolean("porTipo", false));   // v1.7: esta APK sabe de sonidos por tipo
+                org.json.JSONObject son = new org.json.JSONObject(), on = new org.json.JSONObject(), vol = new org.json.JSONObject(), fijo = new org.json.JSONObject();
+                for (java.util.Map.Entry<String, String> x : Avisos.SONIDO_DE.entrySet()) { son.put(x.getKey(), p.getString("son_" + x.getKey(), x.getValue())); on.put(x.getKey(), p.getBoolean("on_" + x.getKey(), true)); vol.put(x.getKey(), p.getInt("vol_" + x.getKey(), 100)); fijo.put(x.getKey(), p.getBoolean("fijo_" + x.getKey(), "vigia".equals(x.getKey()))); }
+                return o.put("son", son).put("on", on).put("vol", vol).put("fijo", fijo).put("modo", Avisos.modoActual(p)).put("modo_hasta", p.getLong("modo_hasta", 0)).put("vol_general", p.getInt("vol_general", 100)).toString();
             } catch (Exception e) { return "{}"; }
         }
         @JavascriptInterface public void probarSonido(String nombre) { Avisos.sonar(MainActivity.this, nombre); }
+        @JavascriptInterface public void probarSonidoVol(String nombre, int vol) { Avisos.sonar(MainActivity.this, nombre, vol); }   // v1.7
+        /** v1.8: los sonidos que trae esta APK (los de siempre y los nuevos «k_…» grabados, CC0 de Kenney). */
+        @JavascriptInterface public String sonidos() {
+            org.json.JSONArray a = new org.json.JSONArray();
+            for (java.lang.reflect.Field f : R.raw.class.getFields()) a.put(f.getName());
+            return a.toString();
+        }
+        @JavascriptInterface public void elegirTono(String tipo) { runOnUiThread(() -> MainActivity.this.elegirTono(tipo)); }   // v1.8
+        @JavascriptInterface public String tonoDe(String tipo) { return Avisos.pref(MainActivity.this).getString("tit_" + tipo, ""); }
         /** Punto 38: manda el archivo de la app por el menú de compartir del teléfono (Telegram, WhatsApp, Instagram…). */
         @JavascriptInterface public void compartirApk() {
             runOnUiThread(() -> {
