@@ -14,6 +14,9 @@ Reglas generales de Mucho en `~/CLAUDE.md`; las de la Billetera en `~/bot-moneda
 - `Arranque.java`: al prender el teléfono o actualizar la app, los avisos vuelven solos.
 - `sonidos.py`: graba los 4 sonidos (Cristal, Pulso, Alarma, Campana) igual que la página. Ícono: `~/monedas-android-icono/` (el que eligió Mucho, sin esquinas).
 
+## «Atrás» del teléfono (v1.9, 6-dic-2026)
+El Redmi tiene Android 16 y la APK apunta a SDK 36: ahí `onBackPressed` ya NO se llama. Desde la 1.9: `enableOnBackInvokedCallback="true"` + `registrarAtras()` (SDK 33+, `OnBackInvokedDispatcher`) y `onBackPressed()` para Android 10-12; los dos llaman a `atras()` (= `window.monedasAtras()`; si la página dice que no, la app va al fondo). Probado en el teléfono: 30 de 30. Android 13-15: sin aparato para probar.
+
 ## Instalar en el Redmi (por cable)
 `adb install -r build/monedas.apk`; luego `pm grant dev.monedas.billetera android.permission.POST_NOTIFICATIONS` y, como la Calculadora, inicio automático (appops 10008), RUN_IN_BACKGROUND, RUN_ANY_IN_BACKGROUND y lista de batería (deviceidle). Xiaomi a veces los borra: repetir. Toda acción por ADB queda en `~/respaldo-dispositivos/<serie>/registro.md` (hook).
 

@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         if (b != null) tonoTipo = b.getString("tonoTipo");   // revisión 3
         huella = new Huella(this);
+        registrarAtras();   // v1.9: el «atrás» del teléfono en todas las versiones de Android (10 a 16)
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -130,11 +131,21 @@ public class MainActivity extends Activity {
     }
 
     /** El «atrás» del teléfono hace lo mismo que «← Volver» de la página; si ya no hay a dónde volver, la app va al fondo. */
-    @Override
-    public void onBackPressed() {
+    void atras() {
         web.evaluateJavascript("(window.monedasAtras && window.monedasAtras()) ? 1 : 0", valor -> {
             if (!"1".equals(valor)) moveTaskToBack(true);
         });
+    }
+
+    /** Android 10, 11 y 12: el «atrás» llega aquí (del 13 en adelante llega a registrarAtras, por enableOnBackInvokedCallback). */
+    @Override
+    public void onBackPressed() { atras(); }
+
+    /** v1.9: Android 13 en adelante (en Android 16 es la ÚNICA forma: sin esto el gesto mandaba la app al fondo sin preguntarle a la página). */
+    void registrarAtras() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::atras);
+        }
     }
 
     /** v1.8: «🎵 Elegir del teléfono»: abre la lista de tonos del teléfono para ese tipo de aviso; el elegido se guarda (uri_<tipo>). */
