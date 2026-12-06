@@ -22,3 +22,6 @@ El Redmi tiene Android 16 y la APK apunta a SDK 36: ahí `onBackPressed` ya NO s
 
 ## Pruebas
 La parte de la página se prueba en `~/bot-monedas/pruebas/e2e_todo.js` con un `window.MonedasApp` falso (huella, avisos, «atrás»). Lo nativo se prueba en el teléfono con Mucho.
+
+## Revisar versiones de Android
+`python3 revisar_versiones.py` antes de cada APK. Sin teléfono ni emulador: compila `src/` aparte, lee el bytecode con `javap` y lo cruza con `~/Android/sdk/platforms/android-36/data/api-versions.xml` (desde qué API existe cada clase/método/campo). Marca todo lo que pida más que Android 10 (API 29) y no esté dentro de `if (Build.VERSION.SDK_INT >= N)` (o en un método que solo se llama desde ahí). Termina con «VERSIONES: N usos sin proteger» y sale con error si N>0. `--todo` lista también lo protegido; las constantes nuevas salen como AVISO (no cuentan) y el manifiesto como «ojo». No ve llamadas por reflexión ni cambios de comportamiento entre versiones: eso sigue necesitando un teléfono.
