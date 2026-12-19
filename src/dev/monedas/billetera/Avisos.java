@@ -123,7 +123,7 @@ public class Avisos extends Service {
                     boolean urg = a.optBoolean("urgente");
                     String tipo = a.optString("tipo", "");
                     if (p.getBoolean("porTipo", false) && !tipo.isEmpty() && !p.getBoolean("on_" + tipo, true)) continue;   // v1.7: ese tipo de aviso está apagado
-                    mostrar(a.optString("texto"), urg);
+                    mostrar(a.optString("texto"), urg, tipo);
                     String s = sonidoDe(p, tipo, urg);
                     int vt = p.getBoolean("porTipo", false) && !tipo.isEmpty() ? volumenDe(p, tipo) : 100;   // v1.7: su barrita y el modo reunión
                     // el del Vigía (urgente) manda siempre; entre iguales, el de más volumen (revisión: antes uno normal más fuerte le ganaba al Vigía)
@@ -136,9 +136,21 @@ public class Avisos extends Service {
         h.postDelayed(this::revisar, CADA);
     }
 
-    void mostrar(String texto, boolean urgente) {
+    /** v1.10 (tiras verdes): en vez de «HECHO» va la actividad en mayúscula (COMPRA, VENTA…); sin nombre conocido queda solo el ✅, como antes. */
+    static String actividad(String texto, String tipo) {
+        if ("compra".equals(tipo)) return "COMPRA";
+        if ("venta".equals(tipo) || "venta5".equals(tipo)) return "VENTA";
+        if ("meta_compra".equals(tipo)) return "META DE COMPRA";
+        if ("meta_venta".equals(tipo)) return "META DE VENTA";
+        if (texto.contains("Sacaste $")) return "SACAR GANANCIA";
+        if (texto.contains("Importé de tu historial")) return "IMPORTACIÓN";
+        return null;
+    }
+
+    void mostrar(String texto, boolean urgente, String tipo) {
         String[] partes = texto.split("\n", 2);
-        String titulo = partes[0].replace("✅ HECHO · ", "✅ ").replace("⏳ ESPERANDO · ", "⏳ ").replace("⚠️ ATENCIÓN · ", "⚠️ ");
+        String act = actividad(texto, tipo);
+        String titulo = partes[0].replace("✅ HECHO · ", act != null ? "✅ " + act + " · " : "✅ ").replace("⏳ ESPERANDO · ", "⏳ ").replace("⚠️ ATENCIÓN · ", "⚠️ ");
         if (titulo.length() > 70) titulo = titulo.substring(0, 67) + "…";
         final int id = siguiente++;
         NotificationManager nm = getSystemService(NotificationManager.class);
