@@ -35,11 +35,6 @@ public class Widgets extends AppWidgetProvider {
 
     static SharedPreferences pref(Context c) { return c.getSharedPreferences("widget", Context.MODE_PRIVATE); }
 
-    static Context ctxT;
-    static void traza(String t) {
-        try { java.io.File f = new java.io.File(ctxT.getExternalFilesDir(null), "wgt.txt"); java.io.FileWriter w = new java.io.FileWriter(f, true); w.write(System.currentTimeMillis() % 1000000 + " " + t + "\n"); w.close(); } catch (Exception e) {}
-    }
-
     static String k(boolean demo, String x) { return (demo ? "demo_" : "real_") + x; }
 
     @Override
@@ -50,8 +45,7 @@ public class Widgets extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context c, Intent i) {
-        String a = i.getAction(); ctxT = c;
-        traza("recibe " + a + " demo=" + demo() + " tf=" + i.getStringExtra("tf"));
+        String a = i.getAction();
         if (A_TF.equals(a) || A_MAS.equals(a) || A_REF.equals(a)) {
             SharedPreferences p = pref(c);
             if (A_TF.equals(a)) p.edit().putString(k(demo(), "tf"), i.getStringExtra("tf")).apply();
@@ -103,9 +97,9 @@ public class Widgets extends AppWidgetProvider {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             for (int d = 0; d < 2; d++) {
                 boolean demo = d == 1;
-                for (int id : ids(c, demo)) { traza("update id=" + id); m.updateAppWidget(id, vista(c, demo)); }
+                for (int id : ids(c, demo)) { m.updateAppWidget(id, vista(c, demo)); }
             }
-        } catch (Throwable e) { traza("ERROR pintar " + e); }
+        } catch (Exception e) { /* se vuelve a pintar en la próxima vuelta */ }
     }
 
     static PendingIntent boton(Context c, boolean demo, String accion, String tf, int n) {
@@ -129,7 +123,7 @@ public class Widgets extends AppWidgetProvider {
     }
 
     static RemoteViews vista(Context c, boolean demo) {
-        ctxT = c;
+       
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_monedas);
         SharedPreferences p = pref(c);
         int tinta = 0xFFFFFFFF, oscuro = 0xFF1B2430;   // el color de cada cartera (DEMO azul, REAL rojo) que baja degradado a blanco: letras blancas arriba y oscuras abajo
@@ -140,7 +134,6 @@ public class Widgets extends AppWidgetProvider {
         int[] abajo = {R.id.w_contador, R.id.w_total, R.id.w_mas};
         for (int t : abajo) v.setTextColor(t, oscuro);
         String tf = p.getString(k(demo, "tf"), "1h");
-        traza("vista demo=" + demo + " tf=" + tf + " mas=" + p.getBoolean(k(demo, "mas"), false));
         String[] tfs = {"1h", "4h", "1d"}; int[] tfId = {R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
         for (int q = 0; q < 3; q++) {
             boolean on = tfs[q].equals(tf);
