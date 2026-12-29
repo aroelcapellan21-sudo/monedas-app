@@ -108,10 +108,10 @@ public class Widgets extends AppWidgetProvider {
         return PendingIntent.getBroadcast(c, (demo ? 100 : 0) + n, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    public static String pct(double v) { return String.format(Locale.US, "%+.1f %%", v); }
+    public static String pct(double v) { return String.format(Locale.US, "%+.1f%%", v); }   // como la app y la muestra de Ariel: +2.1%
 
     static String dinero(double usdt, Double pesos, String simbolo) {
-        if (pesos != null && simbolo != null && !simbolo.isEmpty()) return simbolo + " " + String.format(Locale.US, "%,.0f", pesos);
+        if (pesos != null && simbolo != null && !simbolo.isEmpty()) return simbolo + String.format(Locale.US, "%,.0f", pesos);
         return String.format(Locale.US, "%+.2f USDT", usdt);
     }
 
@@ -125,7 +125,7 @@ public class Widgets extends AppWidgetProvider {
     static RemoteViews vista(Context c, boolean demo) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_monedas);
         SharedPreferences p = pref(c);
-        int tinta = demo ? 0xFFFFFFFF : 0xFF2B2100;
+        int tinta = 0xFFFFFFFF;   // los colores de cada cartera en la app: DEMO azul con blanco, REAL rojo con blanco
         v.setInt(R.id.w_raiz, "setBackgroundResource", demo ? R.drawable.w_fondo_demo : R.drawable.w_fondo_real);
         v.setTextViewText(R.id.w_titulo, demo ? "Monedas · DEMO" : "Monedas · REAL");
         int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer, R.id.w_contador, R.id.w_total, R.id.w_mas, R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
@@ -135,7 +135,7 @@ public class Widgets extends AppWidgetProvider {
         for (int q = 0; q < 3; q++) {
             boolean on = tfs[q].equals(tf);
             v.setInt(tfId[q], "setBackgroundResource", on ? R.drawable.w_tf_on : R.drawable.w_tf_off);
-            v.setTextColor(tfId[q], on ? 0xFF2B2100 : tinta);
+            v.setTextColor(tfId[q], on ? (demo ? 0xFF0A3FB5 : 0xFF8A2B0F) : tinta);
             v.setOnClickPendingIntent(tfId[q], boton(c, demo, A_TF, tfs[q], q + 1));
         }
         v.setOnClickPendingIntent(R.id.w_mas, boton(c, demo, A_MAS, null, 4));
