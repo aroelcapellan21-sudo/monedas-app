@@ -38,6 +38,7 @@ public class Avisos extends Service {
             COMPRA = java.util.regex.Pattern.compile("#(\\d+)");
     static final int ID_FIJA = 1;
     static final long CADA = 60_000;
+    static final long CADA_WIDGETS = 30_000;   // 1.18: los widgets se refrescan cada 30 s, aparte de la vuelta de avisos (que sigue cada minuto)
     Handler h;
     HandlerThread hilo;
     int siguiente = 100;
@@ -97,6 +98,7 @@ public class Avisos extends Service {
         hilo.start();
         h = new Handler(hilo.getLooper());
         h.post(this::revisar);
+        h.postDelayed(this::widgets, CADA_WIDGETS);
     }
 
     @Override public int onStartCommand(Intent i, int f, int id) { return START_STICKY; }
@@ -109,8 +111,13 @@ public class Avisos extends Service {
         super.onDestroy();
     }
 
+    void widgets() {
+        Widgets.siToca(this);
+        if (h != null) h.postDelayed(this::widgets, CADA_WIDGETS);
+    }
+
     void revisar() {
-        Widgets.siToca(this);   // G5: los widgets piden datos nuevos cada 5 minutos aprovechando esta vuelta
+        Widgets.siToca(this);   // G5: también aquí (si ya pasaron 30 s); el ritmo normal lo lleva widgets()
         try {
             SharedPreferences p = pref(this);
             JSONObject pide = new JSONObject().put("disp", p.getString("disp", ""));

@@ -29,7 +29,7 @@ public class Widgets extends AppWidgetProvider {
     static final String A_TF = "dev.monedas.billetera.WIDGET_TF";
     static final String A_MAS = "dev.monedas.billetera.WIDGET_MAS";
     static final String A_REF = "dev.monedas.billetera.WIDGET_REF";
-    static final long CADA_MS = 5 * 60 * 1000L;   // lo pide el servicio de avisos (ya corre cada minuto); aquí solo si ya pasaron 5 min
+    static final long CADA_MS = 25 * 1000L;   // 1.18 (pedido de Ariel): el servicio de avisos lo revisa cada 30 s; aquí solo si ya pasaron 25 s (menos que los 30 s del ritmo, para que el reloj no lo salte)
 
     boolean demo() { return false; }
 
