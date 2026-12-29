@@ -54,8 +54,8 @@
             </intent-filter>
         </receiver>
 
-        <!-- G5: el desplegable del widget (ventana flotante con las monedas que ganan). -->
-        <activity android:name=".WidgetLista" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTask" android:theme="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar" />
+        <!-- G5: la lista desplegable dentro del widget (las filas que se pueden tocar). -->
+        <service android:name=".WidgetFilas" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
 
         <!-- G5: los widgets de la pantalla del teléfono (solo muestran; piden sus datos a la Dell). -->
         <receiver android:name=".WidgetReal" android:exported="true" android:label="Monedas · REAL">

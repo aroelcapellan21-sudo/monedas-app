@@ -27,6 +27,7 @@ import java.util.Locale;
  *  Piden sus datos a la Dell (api/disp/widget) con la identidad del teléfono (la misma de los avisos). Sin internet muestran lo último que hubo. */
 public class Widgets extends AppWidgetProvider {
     static final String A_TF = "dev.monedas.billetera.WIDGET_TF";
+    static final String A_MAS = "dev.monedas.billetera.WIDGET_MAS";
     static final String A_REF = "dev.monedas.billetera.WIDGET_REF";
     static final long CADA_MS = 5 * 60 * 1000L;   // lo pide el servicio de avisos (ya corre cada minuto); aquí solo si ya pasaron 5 min
 
@@ -45,9 +46,10 @@ public class Widgets extends AppWidgetProvider {
     @Override
     public void onReceive(Context c, Intent i) {
         String a = i.getAction();
-        if (A_TF.equals(a) || A_REF.equals(a)) {
+        if (A_TF.equals(a) || A_MAS.equals(a) || A_REF.equals(a)) {
             SharedPreferences p = pref(c);
             if (A_TF.equals(a)) p.edit().putString(k(demo(), "tf"), i.getStringExtra("tf")).apply();
+            if (A_MAS.equals(a)) p.edit().putBoolean(k(demo(), "mas"), !p.getBoolean(k(demo(), "mas"), false)).apply();   // abre o cierra la lista del widget
             pintarTodos(c);   // al instante, con lo último que había
             pedirYPintar(c, demo(), goAsync());
             return;
@@ -95,7 +97,7 @@ public class Widgets extends AppWidgetProvider {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             for (int d = 0; d < 2; d++) {
                 boolean demo = d == 1;
-                for (int id : ids(c, demo)) m.updateAppWidget(id, vista(c, demo));
+                for (int id : ids(c, demo)) { m.updateAppWidget(id, vista(c, demo)); m.notifyAppWidgetViewDataChanged(id, R.id.w_filas); }
             }
         } catch (Exception e) { /* se vuelve a pintar en la próxima vuelta */ }
     }
@@ -126,7 +128,7 @@ public class Widgets extends AppWidgetProvider {
         int tinta = demo ? 0xFFFFFFFF : 0xFF2B2100;
         v.setInt(R.id.w_raiz, "setBackgroundResource", demo ? R.drawable.w_fondo_demo : R.drawable.w_fondo_real);
         v.setTextViewText(R.id.w_titulo, demo ? "Monedas · DEMO" : "Monedas · REAL");
-        int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer, R.id.w_contador, R.id.w_total, R.id.w_lista, R.id.w_mas, R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
+        int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer, R.id.w_contador, R.id.w_total, R.id.w_mas, R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
         for (int t : tx) v.setTextColor(t, tinta);
         String tf = p.getString(k(demo, "tf"), "1h");
         String[] tfs = {"1h", "4h", "1d"}; int[] tfId = {R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
@@ -136,8 +138,15 @@ public class Widgets extends AppWidgetProvider {
             v.setTextColor(tfId[q], on ? 0xFF2B2100 : tinta);
             v.setOnClickPendingIntent(tfId[q], boton(c, demo, A_TF, tfs[q], q + 1));
         }
-        v.setOnClickPendingIntent(R.id.w_mas, PendingIntent.getActivity(c, 300 + (demo ? 1 : 0), new Intent(c, WidgetLista.class).putExtra("demo", demo).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        v.setViewVisibility(R.id.w_lista, View.GONE);   // la lista NO va en el cuerpo: está en el desplegable
+        v.setOnClickPendingIntent(R.id.w_mas, boton(c, demo, A_MAS, null, 4));
+        // la lista desplegable: filas con su % · USDT · pesos; tocar una abre la app en esa moneda (Ganancia)
+        Intent sv = new Intent(c, WidgetFilas.class).putExtra("demo", demo);
+        sv.setData(android.net.Uri.parse(sv.toUri(Intent.URI_INTENT_SCHEME)));
+        v.setRemoteAdapter(R.id.w_filas, sv);
+        v.setPendingIntentTemplate(R.id.w_filas, PendingIntent.getActivity(c, 400 + (demo ? 1 : 0),
+                new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        v.setViewVisibility(R.id.w_filas, View.GONE);
         v.setOnClickPendingIntent(R.id.w_titulo, PendingIntent.getActivity(c, 200 + (demo ? 1 : 0), new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
         String js = p.getString(k(demo, "json"), "");
         if (js.isEmpty()) {
@@ -145,7 +154,7 @@ public class Widgets extends AppWidgetProvider {
             v.setImageViewBitmap(R.id.w_sirena_mer, sirena(null));
             v.setTextViewText(R.id.w_txt_btc, "BTC"); v.setTextViewText(R.id.w_txt_mer, c.getString(R.string.w_mercado));
             v.setTextViewText(R.id.w_contador, c.getString(R.string.w_abre));
-            v.setTextViewText(R.id.w_total, ""); v.setTextViewText(R.id.w_lista, ""); v.setTextViewText(R.id.w_mas, "");
+            v.setTextViewText(R.id.w_total, ""); v.setTextViewText(R.id.w_mas, "");
             return v;
         }
         try {
@@ -162,12 +171,14 @@ public class Widgets extends AppWidgetProvider {
             int n = g.getInt("n");
             v.setTextViewText(R.id.w_contador, c.getString(R.string.w_ganando, n, g.getInt("de")));
             if (n == 0) {
-                v.setTextViewText(R.id.w_total, c.getString(R.string.w_ninguna)); v.setTextViewText(R.id.w_lista, ""); v.setTextViewText(R.id.w_mas, "");
+                v.setTextViewText(R.id.w_total, c.getString(R.string.w_ninguna)); v.setTextViewText(R.id.w_mas, "");
                 return v;
             }
             Double pesos = g.isNull("pesos") ? null : g.getDouble("pesos");
             v.setTextViewText(R.id.w_total, (g.isNull("pct") ? "" : pct(g.getDouble("pct")) + " · ") + dinero(g.getDouble("usdt"), pesos, simbolo));
-            v.setTextViewText(R.id.w_mas, c.getString(R.string.w_mas, n) + " ▾");
+            boolean mas = p.getBoolean(k(demo, "mas"), false);
+            v.setViewVisibility(R.id.w_filas, mas ? View.VISIBLE : View.GONE);
+            v.setTextViewText(R.id.w_mas, mas ? c.getString(R.string.w_menos) + " ▴" : c.getString(R.string.w_mas, n) + " ▾");
         } catch (Exception e) {
             v.setTextViewText(R.id.w_contador, c.getString(R.string.w_sin));
         }
