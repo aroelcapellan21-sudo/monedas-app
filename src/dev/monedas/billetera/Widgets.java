@@ -16,9 +16,9 @@ import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.view.View;
 import android.widget.RemoteViews;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.Locale;
@@ -27,7 +27,6 @@ import java.util.Locale;
  *  Piden sus datos a la Dell (api/disp/widget) con la identidad del teléfono (la misma de los avisos). Sin internet muestran lo último que hubo. */
 public class Widgets extends AppWidgetProvider {
     static final String A_TF = "dev.monedas.billetera.WIDGET_TF";
-    static final String A_MAS = "dev.monedas.billetera.WIDGET_MAS";
     static final String A_REF = "dev.monedas.billetera.WIDGET_REF";
     static final long CADA_MS = 5 * 60 * 1000L;   // lo pide el servicio de avisos (ya corre cada minuto); aquí solo si ya pasaron 5 min
 
@@ -46,10 +45,9 @@ public class Widgets extends AppWidgetProvider {
     @Override
     public void onReceive(Context c, Intent i) {
         String a = i.getAction();
-        if (A_TF.equals(a) || A_MAS.equals(a) || A_REF.equals(a)) {
+        if (A_TF.equals(a) || A_REF.equals(a)) {
             SharedPreferences p = pref(c);
             if (A_TF.equals(a)) p.edit().putString(k(demo(), "tf"), i.getStringExtra("tf")).apply();
-            if (A_MAS.equals(a)) p.edit().putBoolean(k(demo(), "mas"), !p.getBoolean(k(demo(), "mas"), false)).apply();
             pintarTodos(c);   // al instante, con lo último que había
             pedirYPintar(c, demo(), goAsync());
             return;
@@ -107,7 +105,7 @@ public class Widgets extends AppWidgetProvider {
         return PendingIntent.getBroadcast(c, (demo ? 100 : 0) + n, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    static String pct(double v) { return String.format(Locale.US, "%+.1f %%", v); }
+    public static String pct(double v) { return String.format(Locale.US, "%+.1f %%", v); }
 
     static String dinero(double usdt, Double pesos, String simbolo) {
         if (pesos != null && simbolo != null && !simbolo.isEmpty()) return simbolo + " " + String.format(Locale.US, "%,.0f", pesos);
@@ -137,7 +135,8 @@ public class Widgets extends AppWidgetProvider {
             v.setTextColor(tfId[q], on ? 0xFF2B2100 : tinta);
             v.setOnClickPendingIntent(tfId[q], boton(c, demo, A_TF, tfs[q], q + 1));
         }
-        v.setOnClickPendingIntent(R.id.w_mas, boton(c, demo, A_MAS, null, 4));
+        v.setOnClickPendingIntent(R.id.w_mas, PendingIntent.getActivity(c, 300 + (demo ? 1 : 0), new Intent(c, WidgetLista.class).putExtra("demo", demo).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        v.setViewVisibility(R.id.w_lista, View.GONE);   // la lista NO va en el cuerpo: está en el desplegable
         v.setOnClickPendingIntent(R.id.w_titulo, PendingIntent.getActivity(c, 200 + (demo ? 1 : 0), new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
         String js = p.getString(k(demo, "json"), "");
         if (js.isEmpty()) {
@@ -167,20 +166,7 @@ public class Widgets extends AppWidgetProvider {
             }
             Double pesos = g.isNull("pesos") ? null : g.getDouble("pesos");
             v.setTextViewText(R.id.w_total, (g.isNull("pct") ? "" : pct(g.getDouble("pct")) + " · ") + dinero(g.getDouble("usdt"), pesos, simbolo));
-            boolean mas = p.getBoolean(k(demo, "mas"), false);
-            JSONArray l = g.getJSONArray("lista");
-            StringBuilder sb = new StringBuilder();
-            if (mas) {
-                for (int q = 0; q < l.length(); q++) {
-                    JSONObject f = l.getJSONObject(q);
-                    Double pp = f.isNull("pesos") ? null : f.getDouble("pesos");
-                    if (q > 0) sb.append('\n');
-                    sb.append(f.getString("moneda")).append("  ").append(pct(f.getDouble("pct"))).append(" · ").append(dinero(f.getDouble("usdt"), pp, simbolo));
-                }
-                if (g.optInt("mas") > 0) sb.append("\n+").append(g.getInt("mas"));
-            }
-            v.setTextViewText(R.id.w_lista, sb.toString());
-            v.setTextViewText(R.id.w_mas, mas ? c.getString(R.string.w_menos) : c.getString(R.string.w_mas, n));
+            v.setTextViewText(R.id.w_mas, c.getString(R.string.w_mas, n) + " ▾");
         } catch (Exception e) {
             v.setTextViewText(R.id.w_contador, c.getString(R.string.w_sin));
         }
