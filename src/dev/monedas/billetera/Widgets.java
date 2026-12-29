@@ -125,11 +125,13 @@ public class Widgets extends AppWidgetProvider {
     static RemoteViews vista(Context c, boolean demo) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_monedas);
         SharedPreferences p = pref(c);
-        int tinta = 0xFFFFFFFF;   // los colores de cada cartera en la app: DEMO azul con blanco, REAL rojo con blanco
+        int tinta = 0xFFFFFFFF, oscuro = 0xFF1B2430;   // el color de cada cartera (DEMO azul, REAL rojo) que baja degradado a blanco: letras blancas arriba y oscuras abajo
         v.setInt(R.id.w_raiz, "setBackgroundResource", demo ? R.drawable.w_fondo_demo : R.drawable.w_fondo_real);
         v.setTextViewText(R.id.w_titulo, demo ? "Monedas · DEMO" : "Monedas · REAL");
-        int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer, R.id.w_contador, R.id.w_total, R.id.w_mas, R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
+        int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer, R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
         for (int t : tx) v.setTextColor(t, tinta);
+        int[] abajo = {R.id.w_contador, R.id.w_total, R.id.w_mas};
+        for (int t : abajo) v.setTextColor(t, oscuro);
         String tf = p.getString(k(demo, "tf"), "1h");
         String[] tfs = {"1h", "4h", "1d"}; int[] tfId = {R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
         for (int q = 0; q < 3; q++) {

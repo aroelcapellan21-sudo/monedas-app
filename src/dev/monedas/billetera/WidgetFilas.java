@@ -41,7 +41,7 @@ public class WidgetFilas extends RemoteViewsService {
         @Override
         public RemoteViews getViewAt(int i) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_fila);
-            v.setTextColor(R.id.f_moneda, 0xFFFFFFFF); v.setTextColor(R.id.f_detalle, 0xFF8CF5B0);   // nombre en blanco, ganancia en verde claro (se lee sobre el azul y el rojo)
+            v.setTextColor(R.id.f_moneda, 0xFF1B2430); v.setTextColor(R.id.f_detalle, 0xFF0E8A3C);   // nombre oscuro y ganancia en verde, sobre la parte blanca del degradado
             try {
                 if (i >= filas.length()) { v.setTextViewText(R.id.f_moneda, "+" + mas); v.setTextViewText(R.id.f_detalle, ""); v.setViewVisibility(R.id.f_barra, android.view.View.GONE); return v; }
                 JSONObject f = filas.getJSONObject(i);
