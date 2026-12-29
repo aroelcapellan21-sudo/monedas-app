@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">Markt</string>
+    <string name="w_ganando">%1$d von %2$d Coins im Gewinn</string>
+    <string name="w_mas">Mehr anzeigen (%1$d)</string>
+    <string name="w_menos">Weniger anzeigen</string>
+    <string name="w_abre">Öffne Monedas und melde dich an, um dieses Widget zu sehen</string>
+    <string name="w_alcista">steigend</string>
+    <string name="w_bajista">fallend</string>
+    <string name="w_lateral">seitwärts</string>
+    <string name="w_sin">Keine Daten</string>
+    <string name="w_ninguna">Zurzeit kein Coin im Gewinn</string>
+</resources>

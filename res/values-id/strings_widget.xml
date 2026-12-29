@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">Pasar</string>
+    <string name="w_ganando">%1$d dari %2$d koin untung</string>
+    <string name="w_mas">Lihat lainnya (%1$d)</string>
+    <string name="w_menos">Lihat lebih sedikit</string>
+    <string name="w_abre">Buka Monedas dan masuk untuk melihat widget ini</string>
+    <string name="w_alcista">naik</string>
+    <string name="w_bajista">turun</string>
+    <string name="w_lateral">menyamping</string>
+    <string name="w_sin">Tidak ada data</string>
+    <string name="w_ninguna">Belum ada koin yang untung</string>
+</resources>

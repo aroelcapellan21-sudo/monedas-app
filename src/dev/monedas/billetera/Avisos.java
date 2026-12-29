@@ -110,6 +110,7 @@ public class Avisos extends Service {
     }
 
     void revisar() {
+        Widgets.siToca(this);   // G5: los widgets piden datos nuevos cada 5 minutos aprovechando esta vuelta
         try {
             SharedPreferences p = pref(this);
             JSONObject pide = new JSONObject().put("disp", p.getString("disp", ""));

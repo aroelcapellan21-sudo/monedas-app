@@ -53,5 +53,15 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- G5: los widgets de la pantalla del teléfono (solo muestran; piden sus datos a la Dell). -->
+        <receiver android:name=".WidgetReal" android:exported="true" android:label="Monedas · REAL">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_real" />
+        </receiver>
+        <receiver android:name=".WidgetDemo" android:exported="true" android:label="Monedas · DEMO">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_demo" />
+        </receiver>
     </application>
 </manifest>

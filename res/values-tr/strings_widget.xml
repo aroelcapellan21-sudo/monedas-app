@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">Piyasa</string>
+    <string name="w_ganando">%1$d / %2$d coin kârda</string>
+    <string name="w_mas">Daha fazla (%1$d)</string>
+    <string name="w_menos">Daha az</string>
+    <string name="w_abre">Bu widget\'ı görmek için Monedas\'ı açıp giriş yapın</string>
+    <string name="w_alcista">yükseliş</string>
+    <string name="w_bajista">düşüş</string>
+    <string name="w_lateral">yatay</string>
+    <string name="w_sin">Veri yok</string>
+    <string name="w_ninguna">Şu an kârda coin yok</string>
+</resources>

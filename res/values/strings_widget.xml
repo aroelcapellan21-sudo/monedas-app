@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">Mercado</string>
+    <string name="w_ganando">%1$d de %2$d monedas en ganancia</string>
+    <string name="w_mas">Ver más (%1$d)</string>
+    <string name="w_menos">Ver menos</string>
+    <string name="w_abre">Abre Monedas y entra para ver este widget</string>
+    <string name="w_alcista">alcista</string>
+    <string name="w_bajista">bajista</string>
+    <string name="w_lateral">lateral</string>
+    <string name="w_sin">Sin datos</string>
+    <string name="w_ninguna">Ninguna moneda en ganancia por ahora</string>
+</resources>

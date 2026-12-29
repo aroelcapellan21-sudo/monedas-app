@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">市場</string>
+    <string name="w_ganando">利益中のコイン %1$d / %2$d</string>
+    <string name="w_mas">もっと見る (%1$d)</string>
+    <string name="w_menos">閉じる</string>
+    <string name="w_abre">このウィジェットを見るには Monedas を開いてログインしてください</string>
+    <string name="w_alcista">上昇</string>
+    <string name="w_bajista">下落</string>
+    <string name="w_lateral">横ばい</string>
+    <string name="w_sin">データなし</string>
+    <string name="w_ninguna">現在、利益中のコインはありません</string>
+</resources>
