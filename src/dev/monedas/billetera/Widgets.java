@@ -149,7 +149,7 @@ public class Widgets extends AppWidgetProvider {
         }
         v.setOnClickPendingIntent(R.id.w_mas, boton(c, demo, A_MAS, null, 4));
         v.setViewVisibility(R.id.w_filas, View.GONE);
-        v.setOnClickPendingIntent(R.id.w_titulo, PendingIntent.getActivity(c, 200 + (demo ? 1 : 0), new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
+        // la app se abre SOLO al tocar una moneda de la lista (pedido de Ariel); el título y el resto no abren nada
         String js = p.getString(k(demo, "json"), "");
         if (js.isEmpty()) {
             v.setImageViewBitmap(R.id.w_sirena_btc, sirena(null));
