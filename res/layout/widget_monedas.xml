@@ -18,27 +18,9 @@
             android:layout_weight="1"
             android:textSize="15sp"
             android:textStyle="bold" />
-        <TextView
-            android:id="@+id/w_tf1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="3dp" android:paddingBottom="3dp"
-            android:text="1h" android:textSize="12sp" android:textStyle="bold" />
-        <TextView
-            android:id="@+id/w_tf4"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="3dp" android:paddingBottom="3dp"
-            android:text="4h" android:textSize="12sp" android:textStyle="bold" />
-        <TextView
-            android:id="@+id/w_tf24"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="3dp" android:paddingBottom="3dp"
-            android:text="1d" android:textSize="12sp" android:textStyle="bold" />
+        <ImageView android:id="@+id/w_tf1" android:layout_width="50dp" android:layout_height="28dp" android:layout_marginStart="4dp" android:scaleType="fitXY" android:contentDescription="1h" />
+        <ImageView android:id="@+id/w_tf4" android:layout_width="50dp" android:layout_height="28dp" android:layout_marginStart="4dp" android:scaleType="fitXY" android:contentDescription="4h" />
+        <ImageView android:id="@+id/w_tf24" android:layout_width="50dp" android:layout_height="28dp" android:layout_marginStart="4dp" android:scaleType="fitXY" android:contentDescription="1d" />
     </LinearLayout>
 
     <LinearLayout

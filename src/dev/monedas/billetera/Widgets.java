@@ -128,7 +128,7 @@ public class Widgets extends AppWidgetProvider {
         int tinta = 0xFFFFFFFF, oscuro = 0xFF1B2430;   // el color de cada cartera (DEMO azul, REAL rojo) que baja degradado a blanco: letras blancas arriba y oscuras abajo
         v.setInt(R.id.w_raiz, "setBackgroundResource", demo ? R.drawable.w_fondo_demo : R.drawable.w_fondo_real);
         v.setTextViewText(R.id.w_titulo, demo ? "Monedas · DEMO" : "Monedas · REAL");
-        int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer, R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
+        int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer};
         for (int t : tx) v.setTextColor(t, tinta);
         int[] abajo = {R.id.w_contador, R.id.w_total, R.id.w_mas};
         for (int t : abajo) v.setTextColor(t, oscuro);
@@ -136,8 +136,7 @@ public class Widgets extends AppWidgetProvider {
         String[] tfs = {"1h", "4h", "1d"}; int[] tfId = {R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
         for (int q = 0; q < 3; q++) {
             boolean on = tfs[q].equals(tf);
-            v.setInt(tfId[q], "setBackgroundResource", on ? R.drawable.w_tf_on : R.drawable.w_tf_off);
-            v.setTextColor(tfId[q], on ? (demo ? 0xFF0A3FB5 : 0xFF8A2B0F) : tinta);
+            v.setImageViewBitmap(tfId[q], pastilla(tfs[q], on, demo));   // se dibuja como imagen: el teléfono repinta siempre las imágenes (el fondo y el color de letra se quedaban viejos)
             v.setOnClickPendingIntent(tfId[q], boton(c, demo, A_TF, tfs[q], q + 1));
         }
         v.setOnClickPendingIntent(R.id.w_mas, boton(c, demo, A_MAS, null, 4));
@@ -188,6 +187,19 @@ public class Widgets extends AppWidgetProvider {
     }
 
     /** La sirena: base oscura y cúpula con brillo, del color de la tendencia (verde sube, rojo baja, azul lateral, gris sin dato). Sin sombra. */
+    static Bitmap pastilla(String texto, boolean on, boolean demo) {
+        int w = 150, h = 84;
+        Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(on ? 0xE6FFFFFF : 0x33FFFFFF);
+        cv.drawRoundRect(new android.graphics.RectF(0, 0, w, h), 30, 30, p);
+        p.setColor(on ? (demo ? 0xFF0A3FB5 : 0xFF8A2B0F) : 0xFFFFFFFF);
+        p.setTextSize(38); p.setFakeBoldText(true); p.setTextAlign(Paint.Align.CENTER);
+        cv.drawText(texto, w / 2f, h / 2f + 13, p);
+        return bm;
+    }
+
     static Bitmap sirena(String estado) {
         int s = 220;
         int col = "alcista".equals(estado) ? 0xFF2ECC71 : "bajista".equals(estado) ? 0xFFE5392F : "lateral".equals(estado) ? 0xFF2F80ED : 0xFF9AA3AF;
