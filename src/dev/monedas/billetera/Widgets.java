@@ -97,7 +97,7 @@ public class Widgets extends AppWidgetProvider {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             for (int d = 0; d < 2; d++) {
                 boolean demo = d == 1;
-                for (int id : ids(c, demo)) { m.updateAppWidget(id, vista(c, demo)); m.notifyAppWidgetViewDataChanged(id, R.id.w_filas); }
+                for (int id : ids(c, demo)) { m.updateAppWidget(id, vista(c, demo)); }
             }
         } catch (Exception e) { /* se vuelve a pintar en la próxima vuelta */ }
     }
@@ -108,10 +108,10 @@ public class Widgets extends AppWidgetProvider {
         return PendingIntent.getBroadcast(c, (demo ? 100 : 0) + n, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
-    public static String pct(double v) { return String.format(Locale.US, "%+.1f %%", v); }
+    public static String pct(double v) { return String.format(Locale.US, "%+.1f%%", v); }   // como la app y la muestra de Ariel: +2.1%
 
     static String dinero(double usdt, Double pesos, String simbolo) {
-        if (pesos != null && simbolo != null && !simbolo.isEmpty()) return simbolo + " " + String.format(Locale.US, "%,.0f", pesos);
+        if (pesos != null && simbolo != null && !simbolo.isEmpty()) return simbolo + String.format(Locale.US, "%,.0f", pesos);
         return String.format(Locale.US, "%+.2f USDT", usdt);
     }
 
@@ -123,31 +123,26 @@ public class Widgets extends AppWidgetProvider {
     }
 
     static RemoteViews vista(Context c, boolean demo) {
+       
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_monedas);
         SharedPreferences p = pref(c);
-        int tinta = demo ? 0xFFFFFFFF : 0xFF2B2100;
+        int tinta = 0xFFFFFFFF, oscuro = 0xFF1B2430;   // el color de cada cartera (DEMO azul, REAL rojo) que baja degradado a blanco: letras blancas arriba y oscuras abajo
         v.setInt(R.id.w_raiz, "setBackgroundResource", demo ? R.drawable.w_fondo_demo : R.drawable.w_fondo_real);
         v.setTextViewText(R.id.w_titulo, demo ? "Monedas · DEMO" : "Monedas · REAL");
-        int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer, R.id.w_contador, R.id.w_total, R.id.w_mas, R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
+        int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer};
         for (int t : tx) v.setTextColor(t, tinta);
+        int[] abajo = {R.id.w_contador, R.id.w_total, R.id.w_mas};
+        for (int t : abajo) v.setTextColor(t, oscuro);
         String tf = p.getString(k(demo, "tf"), "1h");
         String[] tfs = {"1h", "4h", "1d"}; int[] tfId = {R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
         for (int q = 0; q < 3; q++) {
             boolean on = tfs[q].equals(tf);
-            v.setInt(tfId[q], "setBackgroundResource", on ? R.drawable.w_tf_on : R.drawable.w_tf_off);
-            v.setTextColor(tfId[q], on ? 0xFF2B2100 : tinta);
+            v.setImageViewBitmap(tfId[q], pastilla(tfs[q], on, demo));   // se dibuja como imagen: el teléfono repinta siempre las imágenes (el fondo y el color de letra se quedaban viejos)
             v.setOnClickPendingIntent(tfId[q], boton(c, demo, A_TF, tfs[q], q + 1));
         }
         v.setOnClickPendingIntent(R.id.w_mas, boton(c, demo, A_MAS, null, 4));
-        // la lista desplegable: filas con su % · USDT · pesos; tocar una abre la app en esa moneda (Ganancia)
-        Intent sv = new Intent(c, WidgetFilas.class).putExtra("demo", demo);
-        sv.setData(android.net.Uri.parse(sv.toUri(Intent.URI_INTENT_SCHEME)));
-        v.setRemoteAdapter(R.id.w_filas, sv);
-        v.setPendingIntentTemplate(R.id.w_filas, PendingIntent.getActivity(c, 400 + (demo ? 1 : 0),
-                new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         v.setViewVisibility(R.id.w_filas, View.GONE);
-        v.setOnClickPendingIntent(R.id.w_titulo, PendingIntent.getActivity(c, 200 + (demo ? 1 : 0), new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
+        // la app se abre SOLO al tocar una moneda de la lista (pedido de Ariel); el título y el resto no abren nada
         String js = p.getString(k(demo, "json"), "");
         if (js.isEmpty()) {
             v.setImageViewBitmap(R.id.w_sirena_btc, sirena(null));
@@ -178,6 +173,7 @@ public class Widgets extends AppWidgetProvider {
             v.setTextViewText(R.id.w_total, (g.isNull("pct") ? "" : pct(g.getDouble("pct")) + " · ") + dinero(g.getDouble("usdt"), pesos, simbolo));
             boolean mas = p.getBoolean(k(demo, "mas"), false);
             v.setViewVisibility(R.id.w_filas, mas ? View.VISIBLE : View.GONE);
+            if (mas) filas(c, v, g, demo, simbolo);
             v.setTextViewText(R.id.w_mas, mas ? c.getString(R.string.w_menos) + " ▴" : c.getString(R.string.w_mas, n) + " ▾");
         } catch (Exception e) {
             v.setTextViewText(R.id.w_contador, c.getString(R.string.w_sin));
@@ -185,7 +181,57 @@ public class Widgets extends AppWidgetProvider {
         return v;
     }
 
+    static final int[] F_RAIZ = {R.id.f_raiz0, R.id.f_raiz1, R.id.f_raiz2, R.id.f_raiz3, R.id.f_raiz4, R.id.f_raiz5, R.id.f_raiz6, R.id.f_raiz7, R.id.f_raiz8};
+    static final int[] F_MON = {R.id.f_moneda0, R.id.f_moneda1, R.id.f_moneda2, R.id.f_moneda3, R.id.f_moneda4, R.id.f_moneda5, R.id.f_moneda6, R.id.f_moneda7, R.id.f_moneda8};
+    static final int[] F_DET = {R.id.f_detalle0, R.id.f_detalle1, R.id.f_detalle2, R.id.f_detalle3, R.id.f_detalle4, R.id.f_detalle5, R.id.f_detalle6, R.id.f_detalle7, R.id.f_detalle8};
+    static final int[] F_BAR = {R.id.f_barra0, R.id.f_barra1, R.id.f_barra2, R.id.f_barra3, R.id.f_barra4, R.id.f_barra5, R.id.f_barra6, R.id.f_barra7, R.id.f_barra8};
+
+    /** Las filas de la lista van fijas dentro del widget (sin ListView: el teléfono no repintaba bien con él). Tocar una abre la app en esa moneda (Ganancia). */
+    static void filas(Context c, RemoteViews v, JSONObject g, boolean demo, String simbolo) throws Exception {
+        org.json.JSONArray lista = g.getJSONArray("lista");
+        int masFuera = g.optInt("mas");
+        double maxPct = 0.01;
+        for (int q = 0; q < lista.length(); q++) maxPct = Math.max(maxPct, lista.getJSONObject(q).optDouble("pct", 0));
+        int cupo = F_RAIZ.length - 1;                       // 8 monedas y la novena fila para «+N»
+        int resto = Math.max(0, lista.length() - cupo) + masFuera;
+        for (int q = 0; q < F_RAIZ.length; q++) {
+            if (q < lista.length() && q < cupo) {
+                JSONObject f = lista.getJSONObject(q);
+                int n = f.optInt("compras", 1);
+                v.setViewVisibility(F_RAIZ[q], View.VISIBLE);
+                v.setViewVisibility(F_BAR[q], View.VISIBLE);
+                v.setTextViewText(F_MON[q], f.getString("moneda") + (n > 1 ? "  ×" + n : ""));
+                v.setTextViewText(F_DET[q], pct(f.getDouble("pct")) + " · " + dinero(f.getDouble("usdt"), f.isNull("pesos") ? null : f.getDouble("pesos"), simbolo));
+                v.setTextColor(F_MON[q], 0xFF1B2430); v.setTextColor(F_DET[q], 0xFF0E8A3C);
+                v.setProgressBar(F_BAR[q], 100, (int) Math.max(3, Math.min(100, f.getDouble("pct") / (maxPct * 1.25) * 100)), false);
+                Intent ir = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra("ir_gan", f.getString("moneda")).putExtra("cartera", demo ? "demo" : "real");
+                v.setOnClickPendingIntent(F_RAIZ[q], PendingIntent.getActivity(c, 500 + (demo ? 20 : 0) + q, ir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            } else if (q == cupo && resto > 0) {
+                v.setViewVisibility(F_RAIZ[q], View.VISIBLE);
+                v.setViewVisibility(F_BAR[q], View.GONE);
+                v.setTextViewText(F_MON[q], "+" + resto); v.setTextViewText(F_DET[q], "");
+                v.setTextColor(F_MON[q], 0xFF1B2430);
+            } else {
+                v.setViewVisibility(F_RAIZ[q], View.GONE);
+            }
+        }
+    }
+
     /** La sirena: base oscura y cúpula con brillo, del color de la tendencia (verde sube, rojo baja, azul lateral, gris sin dato). Sin sombra. */
+    static Bitmap pastilla(String texto, boolean on, boolean demo) {
+        int w = 150, h = 84;
+        Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(on ? 0xE6FFFFFF : 0x33FFFFFF);
+        cv.drawRoundRect(new android.graphics.RectF(0, 0, w, h), 30, 30, p);
+        p.setColor(on ? (demo ? 0xFF0A3FB5 : 0xFF8A2B0F) : 0xFFFFFFFF);
+        p.setTextSize(38); p.setFakeBoldText(true); p.setTextAlign(Paint.Align.CENTER);
+        cv.drawText(texto, w / 2f, h / 2f + 13, p);
+        return bm;
+    }
+
     static Bitmap sirena(String estado) {
         int s = 220;
         int col = "alcista".equals(estado) ? 0xFF2ECC71 : "bajista".equals(estado) ? 0xFFE5392F : "lateral".equals(estado) ? 0xFF2F80ED : 0xFF9AA3AF;

@@ -54,9 +54,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- G5: la lista desplegable dentro del widget (las filas que se pueden tocar). -->
-        <service android:name=".WidgetFilas" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
-
         <!-- G5: los widgets de la pantalla del teléfono (solo muestran; piden sus datos a la Dell). -->
         <receiver android:name=".WidgetReal" android:exported="true" android:label="Monedas · REAL">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
