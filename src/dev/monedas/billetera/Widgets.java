@@ -62,6 +62,7 @@ public class Widgets extends AppWidgetProvider {
                 boolean demo = d == 1;
                 if (ids(c, demo).length == 0) continue;
                 if (System.currentTimeMillis() - pref(c).getLong(k(demo, "hora"), 0) < CADA_MS) continue;
+                pref(c).edit().putLong(k(demo, "hora"), System.currentTimeMillis()).apply();   // revisor: también cuenta el intento, así sin red no se reintenta cada minuto
                 pedirYPintar(c, demo, null);
             }
         } catch (Exception e) { /* nunca debe tumbar el servicio de avisos */ }
