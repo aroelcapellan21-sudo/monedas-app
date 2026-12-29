@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">Thị trường</string>
+    <string name="w_ganando">%1$d/%2$d coin đang có lãi</string>
+    <string name="w_mas">Xem thêm (%1$d)</string>
+    <string name="w_menos">Thu gọn</string>
+    <string name="w_abre">Mở Monedas và đăng nhập để xem widget này</string>
+    <string name="w_alcista">tăng</string>
+    <string name="w_bajista">giảm</string>
+    <string name="w_lateral">đi ngang</string>
+    <string name="w_sin">Không có dữ liệu</string>
+    <string name="w_ninguna">Hiện chưa có coin nào có lãi</string>
+</resources>

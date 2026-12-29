@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">市场</string>
+    <string name="w_ganando">%2$d 个币种中有 %1$d 个盈利</string>
+    <string name="w_mas">查看更多（%1$d）</string>
+    <string name="w_menos">收起</string>
+    <string name="w_abre">请打开 Monedas 并登录以查看此小组件</string>
+    <string name="w_alcista">看涨</string>
+    <string name="w_bajista">看跌</string>
+    <string name="w_lateral">横盘</string>
+    <string name="w_sin">暂无数据</string>
+    <string name="w_ninguna">目前没有盈利的币种</string>
+</resources>

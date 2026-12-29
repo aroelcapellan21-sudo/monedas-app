@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">Рынок</string>
+    <string name="w_ganando">%1$d из %2$d монет в плюсе</string>
+    <string name="w_mas">Показать ещё (%1$d)</string>
+    <string name="w_menos">Скрыть</string>
+    <string name="w_abre">Откройте Monedas и войдите, чтобы увидеть этот виджет</string>
+    <string name="w_alcista">рост</string>
+    <string name="w_bajista">падение</string>
+    <string name="w_lateral">боковик</string>
+    <string name="w_sin">Нет данных</string>
+    <string name="w_ninguna">Сейчас нет монет в плюсе</string>
+</resources>

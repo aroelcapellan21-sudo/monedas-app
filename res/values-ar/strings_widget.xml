@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">السوق</string>
+    <string name="w_ganando">%1$d من %2$d عملات رابحة</string>
+    <string name="w_mas">عرض المزيد (%1$d)</string>
+    <string name="w_menos">عرض أقل</string>
+    <string name="w_abre">افتح Monedas وسجّل الدخول لرؤية هذه الأداة</string>
+    <string name="w_alcista">صاعد</string>
+    <string name="w_bajista">هابط</string>
+    <string name="w_lateral">عرضي</string>
+    <string name="w_sin">لا توجد بيانات</string>
+    <string name="w_ninguna">لا توجد عملة رابحة حاليًا</string>
+</resources>

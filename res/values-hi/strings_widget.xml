@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">बाज़ार</string>
+    <string name="w_ganando">%2$d में से %1$d सिक्के मुनाफ़े में</string>
+    <string name="w_mas">और देखें (%1$d)</string>
+    <string name="w_menos">कम देखें</string>
+    <string name="w_abre">यह विजेट देखने के लिए Monedas खोलें और साइन इन करें</string>
+    <string name="w_alcista">तेज़ी</string>
+    <string name="w_bajista">मंदी</string>
+    <string name="w_lateral">साइडवेज़</string>
+    <string name="w_sin">कोई डेटा नहीं</string>
+    <string name="w_ninguna">अभी कोई सिक्का मुनाफ़े में नहीं है</string>
+</resources>

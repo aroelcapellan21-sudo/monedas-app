@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">Mercato</string>
+    <string name="w_ganando">%1$d di %2$d monete in guadagno</string>
+    <string name="w_mas">Mostra altro (%1$d)</string>
+    <string name="w_menos">Mostra meno</string>
+    <string name="w_abre">Apri Monedas e accedi per vedere questo widget</string>
+    <string name="w_alcista">rialzista</string>
+    <string name="w_bajista">ribassista</string>
+    <string name="w_lateral">laterale</string>
+    <string name="w_sin">Nessun dato</string>
+    <string name="w_ninguna">Nessuna moneta in guadagno per ora</string>
+</resources>

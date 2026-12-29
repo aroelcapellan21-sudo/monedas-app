@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_mercado">Market</string>
+    <string name="w_ganando">%1$d of %2$d coins in profit</string>
+    <string name="w_mas">See more (%1$d)</string>
+    <string name="w_menos">See less</string>
+    <string name="w_abre">Open Monedas and sign in to see this widget</string>
+    <string name="w_alcista">bullish</string>
+    <string name="w_bajista">bearish</string>
+    <string name="w_lateral">sideways</string>
+    <string name="w_sin">No data</string>
+    <string name="w_ninguna">No coin in profit right now</string>
+</resources>
