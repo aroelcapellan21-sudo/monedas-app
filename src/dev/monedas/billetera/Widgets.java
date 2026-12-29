@@ -199,12 +199,12 @@ public class Widgets extends AppWidgetProvider {
         p.setColor(col); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(8); p.setAlpha("lateral".equals(estado) || estado == null ? 90 : 170);
         for (int q = 0; q < 3; q++) {
             double a2 = Math.toRadians(205 + q * 65);
-            float cx = s / 2f, cy = s * 0.62f;
-            cv.drawLine((float) (cx + Math.cos(a2) * s * 0.40), (float) (cy + Math.sin(a2) * s * 0.40), (float) (cx + Math.cos(a2) * s * 0.50), (float) (cy + Math.sin(a2) * s * 0.50), p);
+            float cx = s / 2f, cy = s * 0.55f;
+            cv.drawLine((float) (cx + Math.cos(a2) * s * 0.44), (float) (cy + Math.sin(a2) * s * 0.44), (float) (cx + Math.cos(a2) * s * 0.52), (float) (cy + Math.sin(a2) * s * 0.52), p);
         }
         p.setAlpha(255); p.setStyle(Paint.Style.FILL);
         // cúpula: medio círculo con degradado radial (luz arriba a la izquierda)
-        float cx = s / 2f, baseY = s * 0.74f, r = s * 0.30f;
+        float cx = s / 2f, baseY = s * 0.70f, r = s * 0.40f;
         p.setShader(new RadialGradient(cx - r * 0.35f, baseY - r * 0.75f, r * 1.5f, new int[]{claro, col, oscuro}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         Path cup = new Path();
         cup.moveTo(cx - r, baseY);
@@ -217,7 +217,7 @@ public class Widgets extends AppWidgetProvider {
         cv.drawOval(new RectF(cx - r * 0.62f, baseY - r * 0.86f, cx - r * 0.12f, baseY - r * 0.46f), p);
         // base metálica
         p.setShader(new LinearGradient(0, baseY, 0, baseY + s * 0.16f, 0xFF59606B, 0xFF272B31, Shader.TileMode.CLAMP));
-        cv.drawRoundRect(new RectF(cx - r * 1.25f, baseY, cx + r * 1.25f, baseY + s * 0.15f), 14, 14, p);
+        cv.drawRoundRect(new RectF(cx - r * 1.2f, baseY, cx + r * 1.2f, baseY + s * 0.17f), 14, 14, p);
         p.setShader(null);
         return bm;
     }
