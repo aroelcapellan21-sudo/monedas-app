@@ -129,9 +129,8 @@ public class Widgets extends AppWidgetProvider {
         int tinta = 0xFFFFFFFF, oscuro = 0xFF1B2430;   // el color de cada cartera (DEMO azul, REAL rojo) que baja degradado a blanco: letras blancas arriba y oscuras abajo
         v.setInt(R.id.w_raiz, "setBackgroundResource", demo ? R.drawable.w_fondo_demo : R.drawable.w_fondo_real);
         v.setTextViewText(R.id.w_titulo, demo ? "Monedas · DEMO" : "Monedas · REAL");
-        int[] tx = {R.id.w_titulo, R.id.w_txt_btc, R.id.w_txt_mer};
-        for (int t : tx) v.setTextColor(t, tinta);
-        int[] abajo = {R.id.w_contador, R.id.w_total, R.id.w_mas};
+        v.setTextColor(R.id.w_titulo, tinta);
+        int[] abajo = {R.id.w_contador, R.id.w_total};
         for (int t : abajo) v.setTextColor(t, oscuro);
         String tf = p.getString(k(demo, "tf"), "1h");
         String[] tfs = {"1h", "4h", "1d"}; int[] tfId = {R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
@@ -147,9 +146,9 @@ public class Widgets extends AppWidgetProvider {
         if (js.isEmpty()) {
             v.setImageViewBitmap(R.id.w_sirena_btc, sirena(null));
             v.setImageViewBitmap(R.id.w_sirena_mer, sirena(null));
-            v.setTextViewText(R.id.w_txt_btc, "BTC"); v.setTextViewText(R.id.w_txt_mer, c.getString(R.string.w_mercado));
+            v.setTextViewText(R.id.w_txt_btc, ficha("BTC", "", null)); v.setTextViewText(R.id.w_txt_mer, ficha(c.getString(R.string.w_mercado), "", null));
             v.setTextViewText(R.id.w_contador, c.getString(R.string.w_abre));
-            v.setTextViewText(R.id.w_total, ""); v.setTextViewText(R.id.w_mas, "");
+            v.setTextViewText(R.id.w_total, ""); v.setViewVisibility(R.id.w_mas, View.GONE);
             return v;
         }
         try {
@@ -160,13 +159,13 @@ public class Widgets extends AppWidgetProvider {
             String eb = b.isNull("estado") ? null : b.getString("estado"), em = m.isNull("estado") ? null : m.getString("estado");
             v.setImageViewBitmap(R.id.w_sirena_btc, sirena(eb));
             v.setImageViewBitmap(R.id.w_sirena_mer, sirena(em));
-            v.setTextViewText(R.id.w_txt_btc, "BTC · " + palabra(c, eb) + (b.isNull("cambio") ? "" : " " + pct(b.getDouble("cambio"))));
-            v.setTextViewText(R.id.w_txt_mer, c.getString(R.string.w_mercado) + " · " + palabra(c, em) + (m.isNull("cambio") ? "" : " " + pct(m.getDouble("cambio"))));
+            v.setTextViewText(R.id.w_txt_btc, ficha("BTC", palabra(c, eb) + (b.isNull("cambio") ? "" : " " + pct(b.getDouble("cambio"))), eb));
+            v.setTextViewText(R.id.w_txt_mer, ficha(c.getString(R.string.w_mercado), palabra(c, em) + (m.isNull("cambio") ? "" : " " + pct(m.getDouble("cambio"))), em));
             JSONObject g = d.getJSONObject("ganando");
             int n = g.getInt("n");
             v.setTextViewText(R.id.w_contador, c.getString(R.string.w_ganando, n, g.getInt("de")));
             if (n == 0) {
-                v.setTextViewText(R.id.w_total, c.getString(R.string.w_ninguna)); v.setTextViewText(R.id.w_mas, "");
+                v.setTextViewText(R.id.w_total, c.getString(R.string.w_ninguna)); v.setViewVisibility(R.id.w_mas, View.GONE);
                 return v;
             }
             Double pesos = g.isNull("pesos") ? null : g.getDouble("pesos");
@@ -174,7 +173,8 @@ public class Widgets extends AppWidgetProvider {
             boolean mas = p.getBoolean(k(demo, "mas"), false);
             v.setViewVisibility(R.id.w_filas, mas ? View.VISIBLE : View.GONE);
             if (mas) filas(c, v, g, demo, simbolo);
-            v.setTextViewText(R.id.w_mas, mas ? c.getString(R.string.w_menos) + " ▴" : c.getString(R.string.w_mas, n) + " ▾");
+            v.setViewVisibility(R.id.w_mas, View.VISIBLE);
+            v.setImageViewBitmap(R.id.w_mas, botonMas(mas ? c.getString(R.string.w_menos) + " ▴" : c.getString(R.string.w_mas, n) + " ▾", demo));   // se dibuja como imagen: el teléfono la repinta siempre
         } catch (Exception e) {
             v.setTextViewText(R.id.w_contador, c.getString(R.string.w_sin));
         }
@@ -203,7 +203,8 @@ public class Widgets extends AppWidgetProvider {
                 v.setTextViewText(F_MON[q], f.getString("moneda") + (n > 1 ? "  ×" + n : ""));
                 v.setTextViewText(F_DET[q], pct(f.getDouble("pct")) + " · " + dinero(f.getDouble("usdt"), f.isNull("pesos") ? null : f.getDouble("pesos"), simbolo));
                 v.setTextColor(F_MON[q], 0xFF1B2430); v.setTextColor(F_DET[q], 0xFF0E8A3C);
-                v.setProgressBar(F_BAR[q], 100, (int) Math.max(3, Math.min(100, f.getDouble("pct") / (maxPct * 1.25) * 100)), false);
+                boolean conMeta = !f.isNull("meta") && f.optDouble("meta", 0) > 0;   // la moneda tiene su meta de ganancia: la barra llega a esa meta
+                v.setImageViewBitmap(F_BAR[q], barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, demo));
                 Intent ir = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                         .putExtra("ir_gan", f.getString("moneda")).putExtra("cartera", demo ? "demo" : "real");
                 v.setOnClickPendingIntent(F_RAIZ[q], PendingIntent.getActivity(c, 500 + (demo ? 20 : 0) + q, ir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
@@ -216,6 +217,75 @@ public class Widgets extends AppWidgetProvider {
                 v.setViewVisibility(F_RAIZ[q], View.GONE);
             }
         }
+    }
+
+    static final double ESCALA_SIN_META = 32.0;   // sin meta: la barra se llena a 32 % (Ariel, 29-dic: más trayectoria); si la ganancia pasa, el doble; con meta: se llena a la meta
+
+    private static String num(double x) {
+        return Math.abs(x - Math.rint(x)) < 0.005 ? String.valueOf((long) Math.rint(x)) : String.format(java.util.Locale.US, "%.1f", x);
+    }
+
+    /** Texto de una ficha: el nombre en oscuro y, debajo, el estado en el color de la tendencia (se lee sobre el gris claro). */
+    static CharSequence ficha(String nombre, String estado, String tend) {
+        int col = "alcista".equals(tend) ? 0xFF11893F : "bajista".equals(tend) ? 0xFFC62B22 : "lateral".equals(tend) ? 0xFF1F5FC4 : 0xFF5B6675;
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(nombre);
+        sb.setSpan(new android.text.style.ForegroundColorSpan(0xFF1B2430), 0, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (!estado.isEmpty()) {
+            int a = sb.length() + 1;
+            sb.append("\n").append(estado);
+            sb.setSpan(new android.text.style.ForegroundColorSpan(col), a, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
+    }
+
+    /** Fin de la regla: 16 % si cabe; si la ganancia lo pasa, el doble (32, 64, 128...) para que la barra nunca se quede pegada. */
+    static double escalaSinMeta(double valor) {
+        double e = ESCALA_SIN_META;
+        while (valor > e && e < 4096) e *= 2;
+        return e;
+    }
+
+    /** La barra de UNA moneda: avance real (no relativo a las demás) y una regla fina abajo con números. */
+    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo) {
+        double lleno = conMeta ? meta : escalaSinMeta(valor);
+        int w = 720, h = 76;
+        Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float x0 = 8, x1 = w - 8, y0 = 6, y1 = 28;
+        p.setColor(0xFFD6DBE3);
+        cv.drawRoundRect(new RectF(x0, y0, x1, y1), 11, 11, p);
+        double fr = Math.max(0, Math.min(1, valor / lleno));
+        if (valor > 0 && fr < 0.02) fr = 0.02;
+        if (fr > 0) {
+            p.setShader(new android.graphics.LinearGradient(x0, 0, x1, 0, 0xFF2BB673, 0xFF1A9A5C, Shader.TileMode.CLAMP));
+            cv.drawRoundRect(new RectF(x0, y0, (float) (x0 + (x1 - x0) * fr), y1), 11, 11, p);
+            p.setShader(null);
+        }
+        p.setColor(0xFF9AA3B0); p.setStrokeWidth(2);
+        Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+        t.setColor(0xFF5B6675); t.setTextSize(24);
+        for (int q = 0; q <= 4; q++) {
+            float x = x0 + (x1 - x0) * q / 4f;
+            cv.drawLine(x, y1 + 3, x, y1 + 11, p);
+            String et = num(lleno * q / 4) + (q == 4 ? (conMeta ? "% meta" : "%") : "");
+            t.setTextAlign(q == 0 ? Paint.Align.LEFT : q == 4 ? Paint.Align.RIGHT : Paint.Align.CENTER);
+            cv.drawText(et, q == 0 ? x0 : q == 4 ? x1 : x, h - 8, t);
+        }
+        return bm;
+    }
+
+    /** El botón «Ver más / Ver menos», del color de la cartera (dibujado como imagen). */
+    static Bitmap botonMas(String texto, boolean demo) {
+        int w = 720, h = 88;
+        Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(demo ? 0xFF0A3FB5 : 0xFFB9400E);
+        cv.drawRoundRect(new RectF(0, 4, w, h - 4), 30, 30, p);
+        p.setColor(0xFFFFFFFF); p.setTextSize(36); p.setFakeBoldText(true); p.setTextAlign(Paint.Align.CENTER);
+        cv.drawText(texto, w / 2f, h / 2f + 13, p);
+        return bm;
     }
 
     /** La sirena: base oscura y cúpula con brillo, del color de la tendencia (verde sube, rojo baja, azul lateral, gris sin dato). Sin sombra. */
@@ -234,35 +304,40 @@ public class Widgets extends AppWidgetProvider {
 
     static Bitmap sirena(String estado) {
         int s = 220;
-        int col = "alcista".equals(estado) ? 0xFF2ECC71 : "bajista".equals(estado) ? 0xFFE5392F : "lateral".equals(estado) ? 0xFF2F80ED : 0xFF9AA3AF;
+        int col = "alcista".equals(estado) ? 0xFF22B857 : "bajista".equals(estado) ? 0xFFE5392F : "lateral".equals(estado) ? 0xFF2F8CF0 : 0xFF9AA3AF;
         int claro = mezcla(col, 0xFFFFFFFF, 0.55f), oscuro = mezcla(col, 0xFF000000, 0.35f);
         Bitmap bm = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        // rayos de luz a los lados (suaves)
-        p.setColor(col); p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(8); p.setAlpha("lateral".equals(estado) || estado == null ? 90 : 170);
-        for (int q = 0; q < 3; q++) {
-            double a2 = Math.toRadians(205 + q * 65);
-            float cx = s / 2f, cy = s * 0.55f;
-            cv.drawLine((float) (cx + Math.cos(a2) * s * 0.44), (float) (cy + Math.sin(a2) * s * 0.44), (float) (cx + Math.cos(a2) * s * 0.52), (float) (cy + Math.sin(a2) * s * 0.52), p);
-        }
-        p.setAlpha(255); p.setStyle(Paint.Style.FILL);
-        // cúpula: medio círculo con degradado radial (luz arriba a la izquierda)
-        float cx = s / 2f, baseY = s * 0.70f, r = s * 0.40f;
-        p.setShader(new RadialGradient(cx - r * 0.35f, baseY - r * 0.75f, r * 1.5f, new int[]{claro, col, oscuro}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        float cx = s / 2f, baseY = s * 0.72f, r = s * 0.36f;
         Path cup = new Path();
         cup.moveTo(cx - r, baseY);
-        cup.arcTo(new RectF(cx - r, baseY - r, cx + r, baseY + r), 180, 180);
+        cup.arcTo(new RectF(cx - r, baseY - r * 1.25f, cx + r, baseY + r * 0.75f), 180, 180);
         cup.close();
+        // cúpula: color de la tendencia, más clara a la izquierda y más oscura a la derecha (como la del dibujo)
+        p.setShader(new LinearGradient(cx - r, 0, cx + r, 0, new int[]{claro, col, col, oscuro}, new float[]{0f, 0.3f, 0.62f, 1f}, Shader.TileMode.CLAMP));
         cv.drawPath(cup, p);
         p.setShader(null);
-        // brillo
-        p.setColor(0x66FFFFFF);
-        cv.drawOval(new RectF(cx - r * 0.62f, baseY - r * 0.86f, cx - r * 0.12f, baseY - r * 0.46f), p);
-        // base metálica
-        p.setShader(new LinearGradient(0, baseY, 0, baseY + s * 0.16f, 0xFF59606B, 0xFF272B31, Shader.TileMode.CLAMP));
-        cv.drawRoundRect(new RectF(cx - r * 1.2f, baseY, cx + r * 1.2f, baseY + s * 0.17f), 14, 14, p);
-        p.setShader(null);
+        // rayitas verticales finas a la derecha
+        p.setColor(0x40FFFFFF); p.setStrokeWidth(2);
+        for (int q = 0; q < 5; q++) {
+            float x = cx + r * (0.45f + q * 0.11f);
+            double dy = Math.sqrt(Math.max(0, 1 - Math.pow((x - cx) / r, 2))) * r * 1.25f;
+            cv.drawLine(x, (float) (baseY - dy * 0.92f), x, baseY - 2, p);
+        }
+        // brillo curvo arriba a la izquierda
+        p.setColor(0x99FFFFFF); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(9); p.setStrokeCap(Paint.Cap.ROUND);
+        cv.drawArc(new RectF(cx - r * 0.82f, baseY - r * 1.12f, cx + r * 0.2f, baseY + r * 0.3f), 195, 60, false, p);
+        // lente blanca en el centro, con aro suave
+        p.setStyle(Paint.Style.FILL);
+        float lx = cx, ly = baseY - r * 0.55f;
+        p.setColor(0x55FFFFFF); cv.drawCircle(lx, ly, r * 0.36f, p);
+        p.setColor(0xCCFFFFFF); cv.drawCircle(lx, ly, r * 0.20f, p);
+        // base: franja gris clara y, debajo, base oscura
+        p.setColor(0xFFB6BCC6);
+        cv.drawRoundRect(new RectF(cx - r * 1.18f, baseY - 2, cx + r * 1.18f, baseY + s * 0.075f), 10, 10, p);
+        p.setColor(0xFF2A2F37);
+        cv.drawRoundRect(new RectF(cx - r * 1.18f, baseY + s * 0.05f, cx + r * 1.18f, baseY + s * 0.14f), 12, 12, p);
         return bm;
     }
 
