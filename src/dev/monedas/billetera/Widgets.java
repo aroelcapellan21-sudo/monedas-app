@@ -16,6 +16,8 @@ import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Build;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -29,6 +31,7 @@ public class Widgets extends AppWidgetProvider {
     static final String A_TF = "dev.monedas.billetera.WIDGET_TF";
     static final String A_MAS = "dev.monedas.billetera.WIDGET_MAS";
     static final String A_REF = "dev.monedas.billetera.WIDGET_REF";
+    static final String A_PAG = "dev.monedas.billetera.WIDGET_PAG";   // 1.20: ▲ ▼ para pasar de página en la lista cuando no caben todas
     static final long CADA_MS = 25 * 1000L;   // 1.18 (pedido de Ariel): el servicio de avisos lo revisa cada 30 s; aquí solo si ya pasaron 25 s (menos que los 30 s del ritmo, para que el reloj no lo salte)
 
     boolean demo() { return false; }
@@ -46,15 +49,26 @@ public class Widgets extends AppWidgetProvider {
     @Override
     public void onReceive(Context c, Intent i) {
         String a = i.getAction();
-        if (A_TF.equals(a) || A_MAS.equals(a) || A_REF.equals(a)) {
+        if (A_TF.equals(a) || A_MAS.equals(a) || A_REF.equals(a) || A_PAG.equals(a)) {
             SharedPreferences p = pref(c);
             if (A_TF.equals(a)) p.edit().putString(k(demo(), "tf"), i.getStringExtra("tf")).apply();
             if (A_MAS.equals(a)) p.edit().putBoolean(k(demo(), "mas"), !p.getBoolean(k(demo(), "mas"), false)).apply();   // abre o cierra la lista del widget
+            if (A_PAG.equals(a)) {   // sube o baja una página (tantas filas como caben); se acomoda al pintar
+                int cabe = Math.max(1, p.getInt(k(demo(), "cabe"), 1));
+                p.edit().putInt(k(demo(), "pag"), Math.max(0, p.getInt(k(demo(), "pag"), 0) + i.getIntExtra("d", 1) * cabe)).apply();
+                pintarTodos(c);
+                return;
+            }
             pintarTodos(c);   // al instante, con lo último que había
             pedirYPintar(c, demo(), goAsync());
             return;
         }
         super.onReceive(c, i);
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle opciones) {   // 1.20: al cambiarle el tamaño se vuelve a medir cuántas filas caben
+        pintarTodos(c);
     }
 
     /** Lo llama el servicio de avisos cada minuto: pide datos nuevos solo si ya pasaron 5 minutos y hay widgets puestos. */
@@ -97,14 +111,17 @@ public class Widgets extends AppWidgetProvider {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             for (int d = 0; d < 2; d++) {
                 boolean demo = d == 1;
-                for (int id : ids(c, demo)) { m.updateAppWidget(id, vista(c, demo)); }
+                for (int id : ids(c, demo)) { m.updateAppWidget(id, vista(c, demo, altoDp(c, m, id))); m.notifyAppWidgetViewDataChanged(id, R.id.w_lista); }
             }
         } catch (Exception e) { /* se vuelve a pintar en la próxima vuelta */ }
     }
 
-    static PendingIntent boton(Context c, boolean demo, String accion, String tf, int n) {
+    static PendingIntent boton(Context c, boolean demo, String accion, String tf, int n) { return boton(c, demo, accion, tf, n, 0); }
+
+    static PendingIntent boton(Context c, boolean demo, String accion, String tf, int n, int d) {
         Intent i = new Intent(c, demo ? WidgetDemo.class : WidgetReal.class).setAction(accion);
         if (tf != null) i.putExtra("tf", tf);
+        if (d != 0) i.putExtra("d", d);
         return PendingIntent.getBroadcast(c, (demo ? 100 : 0) + n, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
@@ -122,7 +139,22 @@ public class Widgets extends AppWidgetProvider {
         return c.getString(R.string.w_sin);
     }
 
-    static RemoteViews vista(Context c, boolean demo) {
+    /** El alto del widget en dp, tal como lo puso Ariel (vertical: el máximo; horizontal: el mínimo). */
+    static int altoDp(Context c, AppWidgetManager m, int id) {
+        try {
+            android.os.Bundle o = m.getAppWidgetOptions(id);
+            boolean horizontal = c.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            int h = o.getInt(horizontal ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            if (h > 0) return h;
+        } catch (Exception e) { /* se usa el alto de siempre */ }
+        return 380;
+    }
+
+    static final int FIJO_DP = 290, FILA_DP = 72, NAV_DP = 46;   // 30-dic: medido en el teléfono de Ariel (el lanzador dice un alto algo mayor que el visible)
+    static final int[] FILA_NIVEL = {72, 54, 44}, BARRA_NIVEL = {36, 28, 22}, PAD_ARRIBA = {6, 3, 2}, PAD_ABAJO = {4, 2, 1};
+    static final float[] LETRA_NIVEL = {15f, 14f, 13f};   // tamaño del nombre; el detalle va 1 punto menos   // lo que ocupa lo de arriba, cada fila de moneda y la barra ▲ ▼ (medido en el teléfono de Ariel)
+
+    static RemoteViews vista(Context c, boolean demo, int altoDp) {
        
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_monedas);
         SharedPreferences p = pref(c);
@@ -172,7 +204,7 @@ public class Widgets extends AppWidgetProvider {
             v.setTextViewText(R.id.w_total, (g.isNull("pct") ? "" : pct(g.getDouble("pct")) + " · ") + dinero(g.getDouble("usdt"), pesos, simbolo));
             boolean mas = p.getBoolean(k(demo, "mas"), false);
             v.setViewVisibility(R.id.w_filas, mas ? View.VISIBLE : View.GONE);
-            if (mas) filas(c, v, g, demo, simbolo);
+            if (mas) filas(c, v, g, demo, simbolo, altoDp);
             v.setViewVisibility(R.id.w_mas, View.VISIBLE);
             v.setImageViewBitmap(R.id.w_mas, botonMas(mas ? c.getString(R.string.w_menos) + " ▴" : c.getString(R.string.w_mas, n) + " ▾", demo));   // se dibuja como imagen: el teléfono la repinta siempre
         } catch (Exception e) {
@@ -187,28 +219,51 @@ public class Widgets extends AppWidgetProvider {
     static final int[] F_BAR = {R.id.f_barra0, R.id.f_barra1, R.id.f_barra2, R.id.f_barra3, R.id.f_barra4, R.id.f_barra5, R.id.f_barra6, R.id.f_barra7, R.id.f_barra8};
 
     /** Las filas de la lista van fijas dentro del widget (sin ListView: el teléfono no repintaba bien con él). Tocar una abre la app en esa moneda (Ganancia). */
-    static void filas(Context c, RemoteViews v, JSONObject g, boolean demo, String simbolo) throws Exception {
+    static void filas(Context c, RemoteViews v, JSONObject g, boolean demo, String simbolo, int altoDp) throws Exception {
         org.json.JSONArray lista = g.getJSONArray("lista");
         int masFuera = g.optInt("mas");
-        double maxPct = 0.01;
-        for (int q = 0; q < lista.length(); q++) maxPct = Math.max(maxPct, lista.getJSONObject(q).optDouble("pct", 0));
-        int cupo = F_RAIZ.length - 1;                       // 8 monedas y la novena fila para «+N»
+        int cupo = F_RAIZ.length - 1;                       // 8 monedas como máximo y la novena fila para «+N»
         int resto = Math.max(0, lista.length() - cupo) + masFuera;
+        int monedas = Math.min(lista.length(), cupo);
+        int total = monedas + (resto > 0 ? 1 : 0);          // la fila «+N» cuenta como una más de la lista
+        // cuántas filas caben en el alto que tiene el widget; si no caben todas, se reserva sitio para ▲ ▼
+        int libre = altoDp - FIJO_DP;
+        // 1.22 (pedido de Ariel): si no caben, las filas se ACHICAN (la misma barra con su regla, más pequeña) para que quepan siempre; solo si ni así caben salen ▲ ▼
+        int nivel = 0;
+        if (Build.VERSION.SDK_INT >= 31) { while (nivel < 2 && total * FILA_NIVEL[nivel] > libre) nivel++; }
+        int filaDp = FILA_NIVEL[nivel];
+        int cabe = Math.max(1, libre / filaDp);
+        boolean nav = total > cabe;
+        // 1.25: si ni achicando caben, la lista se DESLIZA con el dedo (en vez de ▲ ▼)
+        boolean lista_ = nav;
+        if (lista_) nav = false;
+        if (nav) cabe = Math.max(1, (libre - NAV_DP) / filaDp);
+        cabe = Math.min(cabe, F_RAIZ.length);
+        SharedPreferences p = pref(c);
+        int ult = Math.max(0, total - cabe);
+        int desde = Math.max(0, Math.min(p.getInt(k(demo, "pag"), 0), ult));
+        p.edit().putInt(k(demo, "cabe"), cabe).putInt(k(demo, "pag"), desde).apply();
+        if (lista_) cabe = 0;
         for (int q = 0; q < F_RAIZ.length; q++) {
-            if (q < lista.length() && q < cupo) {
-                JSONObject f = lista.getJSONObject(q);
+            int it = desde + q;                              // el puesto de la lista que va en esta fila
+            if (q < cabe && it < monedas) {
+                JSONObject f = lista.getJSONObject(it);
                 int n = f.optInt("compras", 1);
                 v.setViewVisibility(F_RAIZ[q], View.VISIBLE);
                 v.setViewVisibility(F_BAR[q], View.VISIBLE);
                 v.setTextViewText(F_MON[q], f.getString("moneda") + (n > 1 ? "  ×" + n : ""));
                 v.setTextViewText(F_DET[q], pct(f.getDouble("pct")) + " · " + dinero(f.getDouble("usdt"), f.isNull("pesos") ? null : f.getDouble("pesos"), simbolo));
                 v.setTextColor(F_MON[q], 0xFF1B2430); v.setTextColor(F_DET[q], 0xFF0E8A3C);
+                float dens = c.getResources().getDisplayMetrics().density;
+                v.setViewPadding(F_RAIZ[q], 0, Math.round(PAD_ARRIBA[nivel] * dens), 0, Math.round(PAD_ABAJO[nivel] * dens));
+                v.setTextViewTextSize(F_MON[q], TypedValue.COMPLEX_UNIT_SP, LETRA_NIVEL[nivel]); v.setTextViewTextSize(F_DET[q], TypedValue.COMPLEX_UNIT_SP, LETRA_NIVEL[nivel] - 1f);
+                if (Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(F_BAR[q], BARRA_NIVEL[nivel], TypedValue.COMPLEX_UNIT_DIP);
                 boolean conMeta = !f.isNull("meta") && f.optDouble("meta", 0) > 0;   // la moneda tiene su meta de ganancia: la barra llega a esa meta
-                v.setImageViewBitmap(F_BAR[q], barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, demo));
+                v.setImageViewBitmap(F_BAR[q], barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, demo, nivel));
                 Intent ir = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                         .putExtra("ir_gan", f.getString("moneda")).putExtra("cartera", demo ? "demo" : "real");
                 v.setOnClickPendingIntent(F_RAIZ[q], PendingIntent.getActivity(c, 500 + (demo ? 20 : 0) + q, ir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-            } else if (q == cupo && resto > 0) {
+            } else if (q < cabe && it == monedas && resto > 0) {
                 v.setViewVisibility(F_RAIZ[q], View.VISIBLE);
                 v.setViewVisibility(F_BAR[q], View.GONE);
                 v.setTextViewText(F_MON[q], "+" + resto); v.setTextViewText(F_DET[q], "");
@@ -217,6 +272,36 @@ public class Widgets extends AppWidgetProvider {
                 v.setViewVisibility(F_RAIZ[q], View.GONE);
             }
         }
+        v.setViewVisibility(R.id.w_lista, lista_ ? View.VISIBLE : View.GONE);
+        if (lista_) {
+            Intent sv = new Intent(c, WidgetFilas.class).putExtra("demo", demo);
+            sv.setData(android.net.Uri.parse(sv.toUri(Intent.URI_INTENT_SCHEME)));
+            v.setRemoteAdapter(R.id.w_lista, sv);
+            v.setPendingIntentTemplate(R.id.w_lista, PendingIntent.getActivity(c, 400 + (demo ? 1 : 0),
+                    new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        }
+        v.setViewVisibility(R.id.f_nav, nav ? View.VISIBLE : View.GONE);
+        if (nav) {
+            String rango = (desde + 1) + "–" + Math.min(total, desde + cabe) + " / " + total;
+            v.setImageViewBitmap(R.id.f_sube, botonPag("▲  " + rango, desde > 0, demo));
+            v.setImageViewBitmap(R.id.f_baja, botonPag("▼  " + rango, desde < ult, demo));
+            v.setOnClickPendingIntent(R.id.f_sube, boton(c, demo, A_PAG, null, 5, -1));
+            v.setOnClickPendingIntent(R.id.f_baja, boton(c, demo, A_PAG, null, 6, 1));
+        }
+    }
+
+    /** Botón ▲ / ▼ de la lista (dibujado como imagen); apagado si ya no hay más para ese lado. */
+    static Bitmap botonPag(String texto, boolean activo, boolean demo) {
+        int w = 360, h = 80;
+        Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(activo ? (demo ? 0xFF0A3FB5 : 0xFFB9400E) : 0xFFD6DBE3);
+        cv.drawRoundRect(new RectF(0, 4, w, h - 4), 28, 28, p);
+        p.setColor(activo ? 0xFFFFFFFF : 0xFF8B94A3); p.setTextSize(32); p.setFakeBoldText(true); p.setTextAlign(Paint.Align.CENTER);
+        cv.drawText(texto, w / 2f, h / 2f + 11, p);
+        return bm;
     }
 
     static final double ESCALA_SIN_META = 32.0;   // sin meta: la barra se llena a 32 % (Ariel, 29-dic: más trayectoria); si la ganancia pasa, el doble; con meta: se llena a la meta
@@ -246,31 +331,35 @@ public class Widgets extends AppWidgetProvider {
     }
 
     /** La barra de UNA moneda: avance real (no relativo a las demás) y una regla fina abajo con números. */
-    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo) {
+    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo) { return barra(valor, meta, conMeta, demo, 0); }
+
+    /** nivel 0 = tamaño normal; 1 y 2 = el mismo dibujo (con su regla y sus números) más pequeño, para que quepan más monedas. Nada se quita. */
+    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo, int nivel) {
         double lleno = conMeta ? meta : escalaSinMeta(valor);
-        int w = 720, h = 76;
+        int w = 720, h = nivel == 0 ? 76 : nivel == 1 ? 58 : 46;
+        float y0 = nivel == 0 ? 6 : nivel == 1 ? 4 : 3, y1 = nivel == 0 ? 28 : nivel == 1 ? 20 : 15, rad = (y1 - y0) / 2f, letra = nivel == 0 ? 24 : nivel == 1 ? 20 : 16;
         Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float x0 = 8, x1 = w - 8, y0 = 6, y1 = 28;
+        float x0 = 8, x1 = w - 8;
         p.setColor(0xFFD6DBE3);
-        cv.drawRoundRect(new RectF(x0, y0, x1, y1), 11, 11, p);
+        cv.drawRoundRect(new RectF(x0, y0, x1, y1), rad, rad, p);
         double fr = Math.max(0, Math.min(1, valor / lleno));
         if (valor > 0 && fr < 0.02) fr = 0.02;
         if (fr > 0) {
             p.setShader(new android.graphics.LinearGradient(x0, 0, x1, 0, 0xFF2BB673, 0xFF1A9A5C, Shader.TileMode.CLAMP));
-            cv.drawRoundRect(new RectF(x0, y0, (float) (x0 + (x1 - x0) * fr), y1), 11, 11, p);
+            cv.drawRoundRect(new RectF(x0, y0, (float) (x0 + (x1 - x0) * fr), y1), rad, rad, p);
             p.setShader(null);
         }
         p.setColor(0xFF9AA3B0); p.setStrokeWidth(2);
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
-        t.setColor(0xFF5B6675); t.setTextSize(24);
+        t.setColor(0xFF5B6675); t.setTextSize(letra);
         for (int q = 0; q <= 4; q++) {
             float x = x0 + (x1 - x0) * q / 4f;
-            cv.drawLine(x, y1 + 3, x, y1 + 11, p);
+            cv.drawLine(x, y1 + 3, x, y1 + (nivel == 0 ? 11 : nivel == 1 ? 9 : 7), p);
             String et = num(lleno * q / 4) + (q == 4 ? (conMeta ? "% meta" : "%") : "");
             t.setTextAlign(q == 0 ? Paint.Align.LEFT : q == 4 ? Paint.Align.RIGHT : Paint.Align.CENTER);
-            cv.drawText(et, q == 0 ? x0 : q == 4 ? x1 : x, h - 8, t);
+            cv.drawText(et, q == 0 ? x0 : q == 4 ? x1 : x, h - (nivel == 0 ? 8 : 5), t);
         }
         return bm;
     }
