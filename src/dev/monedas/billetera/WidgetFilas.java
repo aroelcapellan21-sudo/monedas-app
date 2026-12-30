@@ -39,7 +39,6 @@ public class WidgetFilas extends RemoteViewsService {
         @Override
         public RemoteViews getViewAt(int i) {
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_fila);
-            v.setImageViewBitmap(R.id.lf_pad, android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888));   // relleno: el escritorio mezcla la 1.ª imagen de la lista con la del widget
             try {
                 if (i >= filas.length()) {   // «+N»: las que no caben en la lista
                     v.setTextViewText(R.id.lf_moneda, "+" + resto); v.setTextViewText(R.id.lf_detalle, "");
@@ -51,7 +50,9 @@ public class WidgetFilas extends RemoteViewsService {
                 v.setTextViewText(R.id.lf_moneda, f.getString("moneda") + (n > 1 ? "  ×" + n : ""));
                 v.setTextViewText(R.id.lf_detalle, Widgets.pct(f.getDouble("pct")) + " · " + Widgets.dinero(f.getDouble("usdt"), f.isNull("pesos") ? null : f.getDouble("pesos"), simbolo));
                 boolean conMeta = !f.isNull("meta") && f.optDouble("meta", 0) > 0;
-                v.setImageViewBitmap(R.id.lf_barra, Widgets.barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, demo, 2));
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                Widgets.barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, demo, 2).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bo);   // como datos PNG y no como Bitmap: el escritorio mezcla los Bitmap de la lista con los del widget
+                v.setImageViewIcon(R.id.lf_barra, android.graphics.drawable.Icon.createWithData(bo.toByteArray(), 0, bo.size()));
                 v.setOnClickFillInIntent(R.id.lf_raiz, new Intent().putExtra("ir_gan", f.getString("moneda")).putExtra("cartera", demo ? "demo" : "real"));
             } catch (Exception e) { /* una fila mala no tumba la lista */ }
             return v;

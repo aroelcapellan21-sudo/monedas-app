@@ -235,7 +235,7 @@ public class Widgets extends AppWidgetProvider {
         int cabe = Math.max(1, libre / filaDp);
         boolean nav = total > cabe;
         // 1.25: si ni achicando caben, la lista se DESLIZA con el dedo (en vez de ▲ ▼)
-        boolean lista_ = nav || total >= 2;   // PRUEBA TEMPORAL
+        boolean lista_ = nav;
         if (lista_) nav = false;
         if (nav) cabe = Math.max(1, (libre - NAV_DP) / filaDp);
         cabe = Math.min(cabe, F_RAIZ.length);
