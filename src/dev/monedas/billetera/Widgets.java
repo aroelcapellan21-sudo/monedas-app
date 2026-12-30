@@ -151,7 +151,7 @@ public class Widgets extends AppWidgetProvider {
     }
 
     static final int FIJO_DP = 290, FILA_DP = 72, NAV_DP = 46;   // 30-dic: medido en el teléfono de Ariel (el lanzador dice un alto algo mayor que el visible)
-    static final int[] FILA_NIVEL = {72, 44, 34}, BARRA_NIVEL = {34, 14, 9}, PAD_ARRIBA = {6, 3, 2}, PAD_ABAJO = {4, 2, 1};
+    static final int[] FILA_NIVEL = {72, 54, 44}, BARRA_NIVEL = {36, 28, 22}, PAD_ARRIBA = {6, 3, 2}, PAD_ABAJO = {4, 2, 1};
     static final float[] LETRA_NIVEL = {15f, 14f, 13f};   // tamaño del nombre; el detalle va 1 punto menos   // lo que ocupa lo de arriba, cada fila de moneda y la barra ▲ ▼ (medido en el teléfono de Ariel)
 
     static RemoteViews vista(Context c, boolean demo, int altoDp) {
@@ -228,7 +228,7 @@ public class Widgets extends AppWidgetProvider {
         int total = monedas + (resto > 0 ? 1 : 0);          // la fila «+N» cuenta como una más de la lista
         // cuántas filas caben en el alto que tiene el widget; si no caben todas, se reserva sitio para ▲ ▼
         int libre = altoDp - FIJO_DP;
-        // 1.22 (pedido de Ariel): si no caben, las filas se ACHICAN (sin la regla, más delgadas) para que quepan siempre; solo si ni así caben salen ▲ ▼
+        // 1.22 (pedido de Ariel): si no caben, las filas se ACHICAN (la misma barra con su regla, más pequeña) para que quepan siempre; solo si ni así caben salen ▲ ▼
         int nivel = 0;
         if (Build.VERSION.SDK_INT >= 31) { while (nivel < 2 && total * FILA_NIVEL[nivel] > libre) nivel++; }
         int filaDp = FILA_NIVEL[nivel];
@@ -255,7 +255,7 @@ public class Widgets extends AppWidgetProvider {
                 v.setTextViewTextSize(F_MON[q], TypedValue.COMPLEX_UNIT_SP, LETRA_NIVEL[nivel]); v.setTextViewTextSize(F_DET[q], TypedValue.COMPLEX_UNIT_SP, LETRA_NIVEL[nivel] - 1f);
                 if (Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(F_BAR[q], BARRA_NIVEL[nivel], TypedValue.COMPLEX_UNIT_DIP);
                 boolean conMeta = !f.isNull("meta") && f.optDouble("meta", 0) > 0;   // la moneda tiene su meta de ganancia: la barra llega a esa meta
-                v.setImageViewBitmap(F_BAR[q], barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, demo, nivel == 0));
+                v.setImageViewBitmap(F_BAR[q], barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, demo, nivel));
                 Intent ir = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
                         .putExtra("ir_gan", f.getString("moneda")).putExtra("cartera", demo ? "demo" : "real");
                 v.setOnClickPendingIntent(F_RAIZ[q], PendingIntent.getActivity(c, 500 + (demo ? 20 : 0) + q, ir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
@@ -318,33 +318,35 @@ public class Widgets extends AppWidgetProvider {
     }
 
     /** La barra de UNA moneda: avance real (no relativo a las demás) y una regla fina abajo con números. */
-    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo) { return barra(valor, meta, conMeta, demo, true); }
+    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo) { return barra(valor, meta, conMeta, demo, 0); }
 
-    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo, boolean regla) {
+    /** nivel 0 = tamaño normal; 1 y 2 = el mismo dibujo (con su regla y sus números) más pequeño, para que quepan más monedas. Nada se quita. */
+    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo, int nivel) {
         double lleno = conMeta ? meta : escalaSinMeta(valor);
-        int w = 720, h = regla ? 76 : 28;
+        int w = 720, h = nivel == 0 ? 76 : nivel == 1 ? 58 : 46;
+        float y0 = nivel == 0 ? 6 : nivel == 1 ? 4 : 3, y1 = nivel == 0 ? 28 : nivel == 1 ? 20 : 15, rad = (y1 - y0) / 2f, letra = nivel == 0 ? 24 : nivel == 1 ? 20 : 16;
         Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float x0 = 8, x1 = w - 8, y0 = regla ? 6 : 2, y1 = regla ? 28 : 26;
+        float x0 = 8, x1 = w - 8;
         p.setColor(0xFFD6DBE3);
-        cv.drawRoundRect(new RectF(x0, y0, x1, y1), 11, 11, p);
+        cv.drawRoundRect(new RectF(x0, y0, x1, y1), rad, rad, p);
         double fr = Math.max(0, Math.min(1, valor / lleno));
         if (valor > 0 && fr < 0.02) fr = 0.02;
         if (fr > 0) {
             p.setShader(new android.graphics.LinearGradient(x0, 0, x1, 0, 0xFF2BB673, 0xFF1A9A5C, Shader.TileMode.CLAMP));
-            cv.drawRoundRect(new RectF(x0, y0, (float) (x0 + (x1 - x0) * fr), y1), 11, 11, p);
+            cv.drawRoundRect(new RectF(x0, y0, (float) (x0 + (x1 - x0) * fr), y1), rad, rad, p);
             p.setShader(null);
         }
         p.setColor(0xFF9AA3B0); p.setStrokeWidth(2);
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
-        t.setColor(0xFF5B6675); t.setTextSize(24);
-        for (int q = 0; regla && q <= 4; q++) {
+        t.setColor(0xFF5B6675); t.setTextSize(letra);
+        for (int q = 0; q <= 4; q++) {
             float x = x0 + (x1 - x0) * q / 4f;
-            cv.drawLine(x, y1 + 3, x, y1 + 11, p);
+            cv.drawLine(x, y1 + 3, x, y1 + (nivel == 0 ? 11 : nivel == 1 ? 9 : 7), p);
             String et = num(lleno * q / 4) + (q == 4 ? (conMeta ? "% meta" : "%") : "");
             t.setTextAlign(q == 0 ? Paint.Align.LEFT : q == 4 ? Paint.Align.RIGHT : Paint.Align.CENTER);
-            cv.drawText(et, q == 0 ? x0 : q == 4 ? x1 : x, h - 8, t);
+            cv.drawText(et, q == 0 ? x0 : q == 4 ? x1 : x, h - (nivel == 0 ? 8 : 5), t);
         }
         return bm;
     }
