@@ -150,7 +150,7 @@ public class Widgets extends AppWidgetProvider {
         return 380;
     }
 
-    static final int FIJO_DP = 262, FILA_DP = 72, NAV_DP = 46;
+    static final int FIJO_DP = 290, FILA_DP = 72, NAV_DP = 46;   // 30-dic: medido en el teléfono de Ariel (el lanzador dice un alto algo mayor que el visible)
     static final int[] FILA_NIVEL = {72, 44, 34}, BARRA_NIVEL = {34, 14, 9}, PAD_ARRIBA = {6, 3, 2}, PAD_ABAJO = {4, 2, 1};
     static final float[] LETRA_NIVEL = {15f, 14f, 13f};   // tamaño del nombre; el detalle va 1 punto menos   // lo que ocupa lo de arriba, cada fila de moneda y la barra ▲ ▼ (medido en el teléfono de Ariel)
 
