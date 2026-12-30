@@ -391,5 +391,15 @@
         android:scaleType="fitXY" />
 </LinearLayout>
 
+<LinearLayout android:id="@+id/f_nav"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:orientation="horizontal"
+    android:visibility="gone">
+    <ImageView android:id="@+id/f_sube" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginEnd="3dp" android:scaleType="fitXY" />
+    <ImageView android:id="@+id/f_baja" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginStart="3dp" android:scaleType="fitXY" />
+</LinearLayout>
+
 </LinearLayout>
 </LinearLayout>
