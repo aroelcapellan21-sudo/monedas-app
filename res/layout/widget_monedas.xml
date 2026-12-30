@@ -32,6 +32,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="6dp"
+            android:background="@drawable/w_tile"
             android:gravity="center_horizontal"
             android:orientation="vertical">
             <ImageView
@@ -45,6 +50,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="6dp"
+            android:background="@drawable/w_tile"
             android:gravity="center_horizontal"
             android:orientation="vertical">
             <ImageView
@@ -68,14 +78,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textSize="13sp" />
-    <TextView
+    <ImageView
         android:id="@+id/w_mas"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="44dp"
-        android:gravity="center_vertical"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:layout_height="44dp"
+        android:layout_marginTop="4dp"
+        android:scaleType="fitXY" />
     <LinearLayout android:id="@+id/w_filas" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:orientation="vertical" android:visibility="gone">
 <LinearLayout android:id="@+id/f_raiz0"
     android:layout_width="match_parent"
@@ -103,14 +111,12 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <ProgressBar
+    <ImageView
         android:id="@+id/f_barra0"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="34dp"
         android:layout_marginTop="3dp"
-        android:max="100"
-        android:progressDrawable="@drawable/w_barra" />
+        android:scaleType="fitXY" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz1"
@@ -139,14 +145,12 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <ProgressBar
+    <ImageView
         android:id="@+id/f_barra1"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="34dp"
         android:layout_marginTop="3dp"
-        android:max="100"
-        android:progressDrawable="@drawable/w_barra" />
+        android:scaleType="fitXY" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz2"
@@ -175,14 +179,12 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <ProgressBar
+    <ImageView
         android:id="@+id/f_barra2"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="34dp"
         android:layout_marginTop="3dp"
-        android:max="100"
-        android:progressDrawable="@drawable/w_barra" />
+        android:scaleType="fitXY" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz3"
@@ -211,14 +213,12 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <ProgressBar
+    <ImageView
         android:id="@+id/f_barra3"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="34dp"
         android:layout_marginTop="3dp"
-        android:max="100"
-        android:progressDrawable="@drawable/w_barra" />
+        android:scaleType="fitXY" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz4"
@@ -247,14 +247,12 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <ProgressBar
+    <ImageView
         android:id="@+id/f_barra4"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="34dp"
         android:layout_marginTop="3dp"
-        android:max="100"
-        android:progressDrawable="@drawable/w_barra" />
+        android:scaleType="fitXY" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz5"
@@ -283,14 +281,12 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <ProgressBar
+    <ImageView
         android:id="@+id/f_barra5"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="34dp"
         android:layout_marginTop="3dp"
-        android:max="100"
-        android:progressDrawable="@drawable/w_barra" />
+        android:scaleType="fitXY" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz6"
@@ -319,14 +315,12 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <ProgressBar
+    <ImageView
         android:id="@+id/f_barra6"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="34dp"
         android:layout_marginTop="3dp"
-        android:max="100"
-        android:progressDrawable="@drawable/w_barra" />
+        android:scaleType="fitXY" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz7"
@@ -355,14 +349,12 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <ProgressBar
+    <ImageView
         android:id="@+id/f_barra7"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="34dp"
         android:layout_marginTop="3dp"
-        android:max="100"
-        android:progressDrawable="@drawable/w_barra" />
+        android:scaleType="fitXY" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz8"
@@ -391,14 +383,12 @@
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
-    <ProgressBar
+    <ImageView
         android:id="@+id/f_barra8"
-        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
+        android:layout_height="34dp"
         android:layout_marginTop="3dp"
-        android:max="100"
-        android:progressDrawable="@drawable/w_barra" />
+        android:scaleType="fitXY" />
 </LinearLayout>
 
 </LinearLayout>
