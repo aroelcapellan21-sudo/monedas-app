@@ -117,7 +117,7 @@
         android:layout_height="34dp"
         android:layout_marginTop="3dp"
         android:scaleType="fitXY" />
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz1"
@@ -152,7 +152,7 @@
         android:layout_height="34dp"
         android:layout_marginTop="3dp"
         android:scaleType="fitXY" />
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz2"
@@ -187,7 +187,7 @@
         android:layout_height="34dp"
         android:layout_marginTop="3dp"
         android:scaleType="fitXY" />
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz3"
@@ -222,7 +222,7 @@
         android:layout_height="34dp"
         android:layout_marginTop="3dp"
         android:scaleType="fitXY" />
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz4"
@@ -257,7 +257,7 @@
         android:layout_height="34dp"
         android:layout_marginTop="3dp"
         android:scaleType="fitXY" />
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz5"
@@ -292,7 +292,7 @@
         android:layout_height="34dp"
         android:layout_marginTop="3dp"
         android:scaleType="fitXY" />
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz6"
@@ -327,7 +327,7 @@
         android:layout_height="34dp"
         android:layout_marginTop="3dp"
         android:scaleType="fitXY" />
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz7"
@@ -362,7 +362,7 @@
         android:layout_height="34dp"
         android:layout_marginTop="3dp"
         android:scaleType="fitXY" />
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_raiz8"
@@ -397,7 +397,7 @@
         android:layout_height="34dp"
         android:layout_marginTop="3dp"
         android:scaleType="fitXY" />
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
+    <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="2dp" android:background="#26000000" />
 </LinearLayout>
 
 <LinearLayout android:id="@+id/f_nav"

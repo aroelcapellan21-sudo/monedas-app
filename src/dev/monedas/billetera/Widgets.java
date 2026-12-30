@@ -111,7 +111,10 @@ public class Widgets extends AppWidgetProvider {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             for (int d = 0; d < 2; d++) {
                 boolean demo = d == 1;
-                for (int id : ids(c, demo)) { m.updateAppWidget(id, vista(c, demo, altoDp(c, m, id))); m.notifyAppWidgetViewDataChanged(id, R.id.w_lista); }
+                for (int id : ids(c, demo)) {
+                    m.updateAppWidget(id, vista(c, demo, altoDp(c, m, id)));
+                    try { m.notifyAppWidgetViewDataChanged(id, R.id.w_lista); } catch (Exception e) { /* un widget con problema no frena a los demás */ }
+                }
             }
         } catch (Exception e) { /* se vuelve a pintar en la próxima vuelta */ }
     }
@@ -275,7 +278,7 @@ public class Widgets extends AppWidgetProvider {
         v.setViewVisibility(R.id.w_lista, lista_ ? View.VISIBLE : View.GONE);
         if (lista_) {
             Intent sv = new Intent(c, WidgetFilas.class).putExtra("demo", demo);
-            sv.setData(android.net.Uri.parse(sv.toUri(Intent.URI_INTENT_SCHEME)));
+            sv.setData(android.net.Uri.parse(sv.toUri(Intent.URI_INTENT_SCHEME) + "#" + pref(c).getString(k(demo, "json"), "").hashCode()));   // si llegan datos nuevos la dirección cambia y el escritorio pide la lista otra vez (no se queda con la vieja)
             v.setRemoteAdapter(R.id.w_lista, sv);
             v.setPendingIntentTemplate(R.id.w_lista, PendingIntent.getActivity(c, 400 + (demo ? 1 : 0),
                     new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP),
