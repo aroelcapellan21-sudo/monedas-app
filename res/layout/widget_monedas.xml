@@ -402,4 +402,6 @@
 </LinearLayout>
 
 </LinearLayout>
+<ListView android:id="@+id/w_lista" android:layout_width="match_parent" android:layout_height="match_parent" android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" android:cacheColorHint="#00000000" android:visibility="gone" />
+
 </LinearLayout>

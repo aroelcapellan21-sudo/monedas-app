@@ -111,7 +111,7 @@ public class Widgets extends AppWidgetProvider {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             for (int d = 0; d < 2; d++) {
                 boolean demo = d == 1;
-                for (int id : ids(c, demo)) { m.updateAppWidget(id, vista(c, demo, altoDp(c, m, id))); }
+                for (int id : ids(c, demo)) { m.updateAppWidget(id, vista(c, demo, altoDp(c, m, id))); m.notifyAppWidgetViewDataChanged(id, R.id.w_lista); }
             }
         } catch (Exception e) { /* se vuelve a pintar en la próxima vuelta */ }
     }
@@ -234,12 +234,16 @@ public class Widgets extends AppWidgetProvider {
         int filaDp = FILA_NIVEL[nivel];
         int cabe = Math.max(1, libre / filaDp);
         boolean nav = total > cabe;
+        // 1.25: si ni achicando caben, la lista se DESLIZA con el dedo (en vez de ▲ ▼)
+        boolean lista_ = nav || total >= 2;   // PRUEBA TEMPORAL
+        if (lista_) nav = false;
         if (nav) cabe = Math.max(1, (libre - NAV_DP) / filaDp);
         cabe = Math.min(cabe, F_RAIZ.length);
         SharedPreferences p = pref(c);
         int ult = Math.max(0, total - cabe);
         int desde = Math.max(0, Math.min(p.getInt(k(demo, "pag"), 0), ult));
         p.edit().putInt(k(demo, "cabe"), cabe).putInt(k(demo, "pag"), desde).apply();
+        if (lista_) cabe = 0;
         for (int q = 0; q < F_RAIZ.length; q++) {
             int it = desde + q;                              // el puesto de la lista que va en esta fila
             if (q < cabe && it < monedas) {
@@ -267,6 +271,15 @@ public class Widgets extends AppWidgetProvider {
             } else {
                 v.setViewVisibility(F_RAIZ[q], View.GONE);
             }
+        }
+        v.setViewVisibility(R.id.w_lista, lista_ ? View.VISIBLE : View.GONE);
+        if (lista_) {
+            Intent sv = new Intent(c, WidgetFilas.class).putExtra("demo", demo);
+            sv.setData(android.net.Uri.parse(sv.toUri(Intent.URI_INTENT_SCHEME)));
+            v.setRemoteAdapter(R.id.w_lista, sv);
+            v.setPendingIntentTemplate(R.id.w_lista, PendingIntent.getActivity(c, 400 + (demo ? 1 : 0),
+                    new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         }
         v.setViewVisibility(R.id.f_nav, nav ? View.VISIBLE : View.GONE);
         if (nav) {
