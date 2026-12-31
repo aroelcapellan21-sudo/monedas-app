@@ -173,6 +173,10 @@ public class Widgets extends AppWidgetProvider {
         SharedPreferences p = pref(c);
         int tinta = 0xFFFFFFFF, oscuro = 0xFF1B2430;   // el color de cada cartera (DEMO azul, REAL rojo) que baja degradado a blanco: letras blancas arriba y oscuras abajo
         v.setInt(R.id.w_raiz, "setBackgroundResource", FONDOS[cart]);
+        // 31-dic (Ariel): tocar el widget donde no hay una moneda (título, espacio, «ninguna moneda en ganancia») lleva a esa cartera, con la misma seguridad (huella o clave)
+        Intent irCartera = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("ir_gan", "").putExtra("cartera", nom(cart));
+        v.setOnClickPendingIntent(R.id.w_raiz, PendingIntent.getActivity(c, 600 + cart, irCartera, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         v.setTextViewText(R.id.w_titulo, TITULOS[cart]);
         if (cart == 2) v.setTextViewTextSize(R.id.w_titulo, TypedValue.COMPLEX_UNIT_SP, 13);   // «Monedas · DEMO B» es más largo: con letra un poco menor cabe en una línea junto a las pastillas
         v.setTextColor(R.id.w_titulo, tinta);
