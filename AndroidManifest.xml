@@ -66,5 +66,9 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_demo" />
         </receiver>
+        <receiver android:name=".WidgetDemoB" android:exported="true" android:label="Monedas · DEMO B">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_demo_b" />
+        </receiver>
     </application>
 </manifest>

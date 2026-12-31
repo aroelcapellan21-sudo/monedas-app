@@ -12,13 +12,13 @@ import org.json.JSONObject;
 public class WidgetFilas extends RemoteViewsService {
     @Override
     public RemoteViewsFactory onGetViewFactory(Intent i) {
-        return new Fabrica(getApplicationContext(), i.getBooleanExtra("demo", false));
+        return new Fabrica(getApplicationContext(), i.getIntExtra("demo", 0));
     }
 
     static class Fabrica implements RemoteViewsFactory {
-        final Context c; final boolean demo;
+        final Context c; final int cart;
         JSONArray filas = new JSONArray(); String simbolo = null; int resto = 0;
-        Fabrica(Context c, boolean demo) { this.c = c; this.demo = demo; }
+        Fabrica(Context c, int cart) { this.c = c; this.cart = cart; }
 
         @Override public void onCreate() {}
         @Override public void onDestroy() {}
@@ -26,7 +26,7 @@ public class WidgetFilas extends RemoteViewsService {
         @Override
         public void onDataSetChanged() {
             try {
-                JSONObject d = new JSONObject(Widgets.pref(c).getString(Widgets.k(demo, "json"), ""));
+                JSONObject d = new JSONObject(Widgets.pref(c).getString(Widgets.k(cart, "json"), ""));
                 simbolo = d.isNull("simbolo") ? null : d.optString("simbolo", null);
                 JSONObject g = d.getJSONObject("ganando");
                 filas = g.getJSONArray("lista");
@@ -51,9 +51,9 @@ public class WidgetFilas extends RemoteViewsService {
                 v.setTextViewText(R.id.lf_detalle, Widgets.pct(f.getDouble("pct")) + " · " + Widgets.dinero(f.getDouble("usdt"), f.isNull("pesos") ? null : f.getDouble("pesos"), simbolo));
                 boolean conMeta = !f.isNull("meta") && f.optDouble("meta", 0) > 0;
                 java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-                Widgets.barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, demo, 2).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bo);   // como datos PNG y no como Bitmap: el escritorio mezcla los Bitmap de la lista con los del widget
+                Widgets.barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, cart, 2).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bo);   // como datos PNG y no como Bitmap: el escritorio mezcla los Bitmap de la lista con los del widget
                 v.setImageViewIcon(R.id.lf_barra, android.graphics.drawable.Icon.createWithData(bo.toByteArray(), 0, bo.size()));
-                v.setOnClickFillInIntent(R.id.lf_raiz, new Intent().putExtra("ir_gan", f.getString("moneda")).putExtra("cartera", demo ? "demo" : "real"));
+                v.setOnClickFillInIntent(R.id.lf_raiz, new Intent().putExtra("ir_gan", f.getString("moneda")).putExtra("cartera", Widgets.nom(cart)));
             } catch (Exception e) { /* una fila mala no tumba la lista */ }
             return v;
         }

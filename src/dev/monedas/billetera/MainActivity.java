@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
     /** 54: el botón de la notificación «Ver la compra #N»: la página va a esa compra (si aún no se entró, lo hace al entrar). */
     void irDesdeAviso(Intent i) {
         if (i != null && i.getStringExtra("ir_gan") != null) {   // G5: tocar una moneda del widget → la lista «Ganancia» con esa moneda
-            String m = i.getStringExtra("ir_gan").replaceAll("[^A-Z0-9]", ""), c = "demo".equals(i.getStringExtra("cartera")) ? "demo" : "real";
+            String m = i.getStringExtra("ir_gan").replaceAll("[^A-Z0-9]", ""), c = "demo_b".equals(i.getStringExtra("cartera")) ? "demo_b" : ("demo".equals(i.getStringExtra("cartera")) ? "demo" : "real");
             final String js = "(window.monedasIrGan ? (window.monedasIrGan('" + m + "', '" + c + "'), 1) : 0)";
             i.removeExtra("ir_gan");
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {

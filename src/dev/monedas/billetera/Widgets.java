@@ -34,16 +34,26 @@ public class Widgets extends AppWidgetProvider {
     static final String A_PAG = "dev.monedas.billetera.WIDGET_PAG";   // 1.20: ▲ ▼ para pasar de página en la lista cuando no caben todas
     static final long CADA_MS = 25 * 1000L;   // 1.18 (pedido de Ariel): el servicio de avisos lo revisa cada 30 s; aquí solo si ya pasaron 25 s (menos que los 30 s del ritmo, para que el reloj no lo salte)
 
-    boolean demo() { return false; }
+    int cart() { return 0; }
+
+    // 31-dic-2026: tres carteras, cada una con su widget y su color: 0 = REAL (ladrillo), 1 = DEMO (azul), 2 = DEMO B (verde)
+    static final String[] PREF = { "real_", "demo_", "demob_" };   // los de REAL y DEMO conservan el mismo nombre de siempre (nada se pierde al actualizar)
+    static final String[] NOMBRE = { "real", "demo", "demo_b" };
+    static final String[] TITULOS = { "Monedas · REAL", "Monedas · DEMO", "Monedas · DEMO B" };
+    static final int[] FONDOS = { R.drawable.w_fondo_real, R.drawable.w_fondo_demo, R.drawable.w_fondo_demo_b };
+    static final int[] COLOR = { 0xFFB9400E, 0xFF0A3FB5, 0xFF0B6B3A };      // botones y barras
+    static final int[] COLOR_P = { 0xFF8A2B0F, 0xFF0A3FB5, 0xFF0B6B3A };    // pastillas 1h/4h/1d
+    static String nom(int cart) { return NOMBRE[cart]; }
+    static Class<?> clase(int cart) { return cart == 2 ? WidgetDemoB.class : (cart == 1 ? WidgetDemo.class : WidgetReal.class); }
 
     static SharedPreferences pref(Context c) { return c.getSharedPreferences("widget", Context.MODE_PRIVATE); }
 
-    static String k(boolean demo, String x) { return (demo ? "demo_" : "real_") + x; }
+    static String k(int cart, String x) { return PREF[cart] + x; }
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         pintarTodos(c);
-        pedirYPintar(c, demo(), null);
+        pedirYPintar(c, cart(), null);
     }
 
     @Override
@@ -51,16 +61,16 @@ public class Widgets extends AppWidgetProvider {
         String a = i.getAction();
         if (A_TF.equals(a) || A_MAS.equals(a) || A_REF.equals(a) || A_PAG.equals(a)) {
             SharedPreferences p = pref(c);
-            if (A_TF.equals(a)) p.edit().putString(k(demo(), "tf"), i.getStringExtra("tf")).apply();
-            if (A_MAS.equals(a)) p.edit().putBoolean(k(demo(), "mas"), !p.getBoolean(k(demo(), "mas"), false)).apply();   // abre o cierra la lista del widget
+            if (A_TF.equals(a)) p.edit().putString(k(cart(), "tf"), i.getStringExtra("tf")).apply();
+            if (A_MAS.equals(a)) p.edit().putBoolean(k(cart(), "mas"), !p.getBoolean(k(cart(), "mas"), false)).apply();   // abre o cierra la lista del widget
             if (A_PAG.equals(a)) {   // sube o baja una página (tantas filas como caben); se acomoda al pintar
-                int cabe = Math.max(1, p.getInt(k(demo(), "cabe"), 1));
-                p.edit().putInt(k(demo(), "pag"), Math.max(0, p.getInt(k(demo(), "pag"), 0) + i.getIntExtra("d", 1) * cabe)).apply();
+                int cabe = Math.max(1, p.getInt(k(cart(), "cabe"), 1));
+                p.edit().putInt(k(cart(), "pag"), Math.max(0, p.getInt(k(cart(), "pag"), 0) + i.getIntExtra("d", 1) * cabe)).apply();
                 pintarTodos(c);
                 return;
             }
             pintarTodos(c);   // al instante, con lo último que había
-            pedirYPintar(c, demo(), goAsync());
+            pedirYPintar(c, cart(), goAsync());
             return;
         }
         super.onReceive(c, i);
@@ -74,30 +84,30 @@ public class Widgets extends AppWidgetProvider {
     /** Lo llama el servicio de avisos cada minuto: pide datos nuevos solo si ya pasaron 5 minutos y hay widgets puestos. */
     public static void siToca(Context c) {
         try {
-            for (int d = 0; d < 2; d++) {
-                boolean demo = d == 1;
-                if (ids(c, demo).length == 0) continue;
-                if (System.currentTimeMillis() - pref(c).getLong(k(demo, "hora"), 0) < CADA_MS) continue;
-                pref(c).edit().putLong(k(demo, "hora"), System.currentTimeMillis()).apply();   // revisor: también cuenta el intento, así sin red no se reintenta cada minuto
-                pedirYPintar(c, demo, null);
+            for (int d = 0; d < 3; d++) {
+                int cart = d;
+                if (ids(c, cart).length == 0) continue;
+                if (System.currentTimeMillis() - pref(c).getLong(k(cart, "hora"), 0) < CADA_MS) continue;
+                pref(c).edit().putLong(k(cart, "hora"), System.currentTimeMillis()).apply();   // revisor: también cuenta el intento, así sin red no se reintenta cada minuto
+                pedirYPintar(c, cart, null);
             }
         } catch (Exception e) { /* nunca debe tumbar el servicio de avisos */ }
     }
 
-    static int[] ids(Context c, boolean demo) {
-        return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, demo ? WidgetDemo.class : WidgetReal.class));
+    static int[] ids(Context c, int cart) {
+        return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, clase(cart)));
     }
 
-    static void pedirYPintar(final Context c, final boolean demo, final PendingResult pr) {
+    static void pedirYPintar(final Context c, final int cart, final PendingResult pr) {
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
                     SharedPreferences p = pref(c);
                     String disp = Avisos.pref(c).getString("disp", "");
                     if (disp.length() > 10) {
-                        JSONObject pide = new JSONObject().put("disp", disp).put("cartera", demo ? "demo" : "real").put("tf", p.getString(k(demo, "tf"), "1h"));
+                        JSONObject pide = new JSONObject().put("disp", disp).put("cartera", nom(cart)).put("tf", p.getString(k(cart, "tf"), "1h"));
                         JSONObject r = Avisos.post(MainActivity.DIRECCION + "api/disp/widget", pide.toString());
-                        if (r != null) p.edit().putString(k(demo, "json"), r.toString()).putLong(k(demo, "hora"), System.currentTimeMillis()).apply();
+                        if (r != null) p.edit().putString(k(cart, "json"), r.toString()).putLong(k(cart, "hora"), System.currentTimeMillis()).apply();
                     }
                     pintarTodos(c);
                 } catch (Exception e) { /* sin internet: queda lo último */ }
@@ -109,23 +119,23 @@ public class Widgets extends AppWidgetProvider {
     static void pintarTodos(Context c) {
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
-            for (int d = 0; d < 2; d++) {
-                boolean demo = d == 1;
-                for (int id : ids(c, demo)) {
-                    m.updateAppWidget(id, vista(c, demo, altoDp(c, m, id)));
+            for (int d = 0; d < 3; d++) {
+                int cart = d;
+                for (int id : ids(c, cart)) {
+                    m.updateAppWidget(id, vista(c, cart, altoDp(c, m, id)));
                     try { m.notifyAppWidgetViewDataChanged(id, R.id.w_lista); } catch (Exception e) { /* un widget con problema no frena a los demás */ }
                 }
             }
         } catch (Exception e) { /* se vuelve a pintar en la próxima vuelta */ }
     }
 
-    static PendingIntent boton(Context c, boolean demo, String accion, String tf, int n) { return boton(c, demo, accion, tf, n, 0); }
+    static PendingIntent boton(Context c, int cart, String accion, String tf, int n) { return boton(c, cart, accion, tf, n, 0); }
 
-    static PendingIntent boton(Context c, boolean demo, String accion, String tf, int n, int d) {
-        Intent i = new Intent(c, demo ? WidgetDemo.class : WidgetReal.class).setAction(accion);
+    static PendingIntent boton(Context c, int cart, String accion, String tf, int n, int d) {
+        Intent i = new Intent(c, clase(cart)).setAction(accion);
         if (tf != null) i.putExtra("tf", tf);
         if (d != 0) i.putExtra("d", d);
-        return PendingIntent.getBroadcast(c, (demo ? 100 : 0) + n, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return PendingIntent.getBroadcast(c, cart * 100 + n, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     public static String pct(double v) { return String.format(Locale.US, "%+.1f%%", v); }   // como la app y la muestra de Ariel: +2.1%
@@ -157,27 +167,28 @@ public class Widgets extends AppWidgetProvider {
     static final int[] FILA_NIVEL = {72, 54, 44}, BARRA_NIVEL = {36, 28, 22}, PAD_ARRIBA = {6, 3, 2}, PAD_ABAJO = {4, 2, 1};
     static final float[] LETRA_NIVEL = {15f, 14f, 13f};   // tamaño del nombre; el detalle va 1 punto menos   // lo que ocupa lo de arriba, cada fila de moneda y la barra ▲ ▼ (medido en el teléfono de Ariel)
 
-    static RemoteViews vista(Context c, boolean demo, int altoDp) {
+    static RemoteViews vista(Context c, int cart, int altoDp) {
        
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_monedas);
         SharedPreferences p = pref(c);
         int tinta = 0xFFFFFFFF, oscuro = 0xFF1B2430;   // el color de cada cartera (DEMO azul, REAL rojo) que baja degradado a blanco: letras blancas arriba y oscuras abajo
-        v.setInt(R.id.w_raiz, "setBackgroundResource", demo ? R.drawable.w_fondo_demo : R.drawable.w_fondo_real);
-        v.setTextViewText(R.id.w_titulo, demo ? "Monedas · DEMO" : "Monedas · REAL");
+        v.setInt(R.id.w_raiz, "setBackgroundResource", FONDOS[cart]);
+        v.setTextViewText(R.id.w_titulo, TITULOS[cart]);
+        if (cart == 2) v.setTextViewTextSize(R.id.w_titulo, TypedValue.COMPLEX_UNIT_SP, 13);   // «Monedas · DEMO B» es más largo: con letra un poco menor cabe en una línea junto a las pastillas
         v.setTextColor(R.id.w_titulo, tinta);
         int[] abajo = {R.id.w_contador, R.id.w_total};
         for (int t : abajo) v.setTextColor(t, oscuro);
-        String tf = p.getString(k(demo, "tf"), "1h");
+        String tf = p.getString(k(cart, "tf"), "1h");
         String[] tfs = {"1h", "4h", "1d"}; int[] tfId = {R.id.w_tf1, R.id.w_tf4, R.id.w_tf24};
         for (int q = 0; q < 3; q++) {
             boolean on = tfs[q].equals(tf);
-            v.setImageViewBitmap(tfId[q], pastilla(tfs[q], on, demo));   // se dibuja como imagen: el teléfono repinta siempre las imágenes (el fondo y el color de letra se quedaban viejos)
-            v.setOnClickPendingIntent(tfId[q], boton(c, demo, A_TF, tfs[q], q + 1));
+            v.setImageViewBitmap(tfId[q], pastilla(tfs[q], on, cart));   // se dibuja como imagen: el teléfono repinta siempre las imágenes (el fondo y el color de letra se quedaban viejos)
+            v.setOnClickPendingIntent(tfId[q], boton(c, cart, A_TF, tfs[q], q + 1));
         }
-        v.setOnClickPendingIntent(R.id.w_mas, boton(c, demo, A_MAS, null, 4));
+        v.setOnClickPendingIntent(R.id.w_mas, boton(c, cart, A_MAS, null, 4));
         v.setViewVisibility(R.id.w_filas, View.GONE);
         // la app se abre SOLO al tocar una moneda de la lista (pedido de Ariel); el título y el resto no abren nada
-        String js = p.getString(k(demo, "json"), "");
+        String js = p.getString(k(cart, "json"), "");
         if (js.isEmpty()) {
             v.setImageViewBitmap(R.id.w_sirena_btc, sirena(null));
             v.setImageViewBitmap(R.id.w_sirena_mer, sirena(null));
@@ -205,11 +216,11 @@ public class Widgets extends AppWidgetProvider {
             }
             Double pesos = g.isNull("pesos") ? null : g.getDouble("pesos");
             v.setTextViewText(R.id.w_total, (g.isNull("pct") ? "" : pct(g.getDouble("pct")) + " · ") + dinero(g.getDouble("usdt"), pesos, simbolo));
-            boolean mas = p.getBoolean(k(demo, "mas"), false);
+            boolean mas = p.getBoolean(k(cart, "mas"), false);
             v.setViewVisibility(R.id.w_filas, mas ? View.VISIBLE : View.GONE);
-            if (mas) filas(c, v, g, demo, simbolo, altoDp);
+            if (mas) filas(c, v, g, cart, simbolo, altoDp);
             v.setViewVisibility(R.id.w_mas, View.VISIBLE);
-            v.setImageViewBitmap(R.id.w_mas, botonMas(mas ? c.getString(R.string.w_menos) + " ▴" : c.getString(R.string.w_mas, n) + " ▾", demo));   // se dibuja como imagen: el teléfono la repinta siempre
+            v.setImageViewBitmap(R.id.w_mas, botonMas(mas ? c.getString(R.string.w_menos) + " ▴" : c.getString(R.string.w_mas, n) + " ▾", cart));   // se dibuja como imagen: el teléfono la repinta siempre
         } catch (Exception e) {
             v.setTextViewText(R.id.w_contador, c.getString(R.string.w_sin));
         }
@@ -222,7 +233,7 @@ public class Widgets extends AppWidgetProvider {
     static final int[] F_BAR = {R.id.f_barra0, R.id.f_barra1, R.id.f_barra2, R.id.f_barra3, R.id.f_barra4, R.id.f_barra5, R.id.f_barra6, R.id.f_barra7, R.id.f_barra8};
 
     /** Las filas de la lista van fijas dentro del widget (sin ListView: el teléfono no repintaba bien con él). Tocar una abre la app en esa moneda (Ganancia). */
-    static void filas(Context c, RemoteViews v, JSONObject g, boolean demo, String simbolo, int altoDp) throws Exception {
+    static void filas(Context c, RemoteViews v, JSONObject g, int cart, String simbolo, int altoDp) throws Exception {
         org.json.JSONArray lista = g.getJSONArray("lista");
         int masFuera = g.optInt("mas");
         int cupo = F_RAIZ.length - 1;                       // 8 monedas como máximo y la novena fila para «+N»
@@ -244,8 +255,8 @@ public class Widgets extends AppWidgetProvider {
         cabe = Math.min(cabe, F_RAIZ.length);
         SharedPreferences p = pref(c);
         int ult = Math.max(0, total - cabe);
-        int desde = Math.max(0, Math.min(p.getInt(k(demo, "pag"), 0), ult));
-        p.edit().putInt(k(demo, "cabe"), cabe).putInt(k(demo, "pag"), desde).apply();
+        int desde = Math.max(0, Math.min(p.getInt(k(cart, "pag"), 0), ult));
+        p.edit().putInt(k(cart, "cabe"), cabe).putInt(k(cart, "pag"), desde).apply();
         if (lista_) cabe = 0;
         for (int q = 0; q < F_RAIZ.length; q++) {
             int it = desde + q;                              // el puesto de la lista que va en esta fila
@@ -262,10 +273,10 @@ public class Widgets extends AppWidgetProvider {
                 v.setTextViewTextSize(F_MON[q], TypedValue.COMPLEX_UNIT_SP, LETRA_NIVEL[nivel]); v.setTextViewTextSize(F_DET[q], TypedValue.COMPLEX_UNIT_SP, LETRA_NIVEL[nivel] - 1f);
                 if (Build.VERSION.SDK_INT >= 31) v.setViewLayoutHeight(F_BAR[q], BARRA_NIVEL[nivel], TypedValue.COMPLEX_UNIT_DIP);
                 boolean conMeta = !f.isNull("meta") && f.optDouble("meta", 0) > 0;   // la moneda tiene su meta de ganancia: la barra llega a esa meta
-                v.setImageViewBitmap(F_BAR[q], barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, demo, nivel));
+                v.setImageViewBitmap(F_BAR[q], barra(conMeta ? f.optDouble("meta_pct", 0) : f.getDouble("pct"), conMeta ? f.getDouble("meta") : 0, conMeta, cart, nivel));
                 Intent ir = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        .putExtra("ir_gan", f.getString("moneda")).putExtra("cartera", demo ? "demo" : "real");
-                v.setOnClickPendingIntent(F_RAIZ[q], PendingIntent.getActivity(c, 500 + (demo ? 20 : 0) + q, ir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                        .putExtra("ir_gan", f.getString("moneda")).putExtra("cartera", nom(cart));
+                v.setOnClickPendingIntent(F_RAIZ[q], PendingIntent.getActivity(c, 500 + cart * 20 + q, ir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             } else if (q < cabe && it == monedas && resto > 0) {
                 v.setViewVisibility(F_RAIZ[q], View.VISIBLE);
                 v.setViewVisibility(F_BAR[q], View.GONE);
@@ -277,30 +288,30 @@ public class Widgets extends AppWidgetProvider {
         }
         v.setViewVisibility(R.id.w_lista, lista_ ? View.VISIBLE : View.GONE);
         if (lista_) {
-            Intent sv = new Intent(c, WidgetFilas.class).putExtra("demo", demo);
-            sv.setData(android.net.Uri.parse(sv.toUri(Intent.URI_INTENT_SCHEME) + "#" + pref(c).getString(k(demo, "json"), "").hashCode()));   // si llegan datos nuevos la dirección cambia y el escritorio pide la lista otra vez (no se queda con la vieja)
+            Intent sv = new Intent(c, WidgetFilas.class).putExtra("demo", cart);
+            sv.setData(android.net.Uri.parse(sv.toUri(Intent.URI_INTENT_SCHEME) + "#" + pref(c).getString(k(cart, "json"), "").hashCode()));   // si llegan datos nuevos la dirección cambia y el escritorio pide la lista otra vez (no se queda con la vieja)
             v.setRemoteAdapter(R.id.w_lista, sv);
-            v.setPendingIntentTemplate(R.id.w_lista, PendingIntent.getActivity(c, 400 + (demo ? 1 : 0),
+            v.setPendingIntentTemplate(R.id.w_lista, PendingIntent.getActivity(c, 400 + cart,
                     new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         }
         v.setViewVisibility(R.id.f_nav, nav ? View.VISIBLE : View.GONE);
         if (nav) {
             String rango = (desde + 1) + "–" + Math.min(total, desde + cabe) + " / " + total;
-            v.setImageViewBitmap(R.id.f_sube, botonPag("▲  " + rango, desde > 0, demo));
-            v.setImageViewBitmap(R.id.f_baja, botonPag("▼  " + rango, desde < ult, demo));
-            v.setOnClickPendingIntent(R.id.f_sube, boton(c, demo, A_PAG, null, 5, -1));
-            v.setOnClickPendingIntent(R.id.f_baja, boton(c, demo, A_PAG, null, 6, 1));
+            v.setImageViewBitmap(R.id.f_sube, botonPag("▲  " + rango, desde > 0, cart));
+            v.setImageViewBitmap(R.id.f_baja, botonPag("▼  " + rango, desde < ult, cart));
+            v.setOnClickPendingIntent(R.id.f_sube, boton(c, cart, A_PAG, null, 5, -1));
+            v.setOnClickPendingIntent(R.id.f_baja, boton(c, cart, A_PAG, null, 6, 1));
         }
     }
 
     /** Botón ▲ / ▼ de la lista (dibujado como imagen); apagado si ya no hay más para ese lado. */
-    static Bitmap botonPag(String texto, boolean activo, boolean demo) {
+    static Bitmap botonPag(String texto, boolean activo, int cart) {
         int w = 360, h = 80;
         Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(activo ? (demo ? 0xFF0A3FB5 : 0xFFB9400E) : 0xFFD6DBE3);
+        p.setColor(activo ? COLOR[cart] : 0xFFD6DBE3);
         cv.drawRoundRect(new RectF(0, 4, w, h - 4), 28, 28, p);
         p.setColor(activo ? 0xFFFFFFFF : 0xFF8B94A3); p.setTextSize(32); p.setFakeBoldText(true); p.setTextAlign(Paint.Align.CENTER);
         cv.drawText(texto, w / 2f, h / 2f + 11, p);
@@ -334,10 +345,10 @@ public class Widgets extends AppWidgetProvider {
     }
 
     /** La barra de UNA moneda: avance real (no relativo a las demás) y una regla fina abajo con números. */
-    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo) { return barra(valor, meta, conMeta, demo, 0); }
+    static Bitmap barra(double valor, double meta, boolean conMeta, int cart) { return barra(valor, meta, conMeta, cart, 0); }
 
     /** nivel 0 = tamaño normal; 1 y 2 = el mismo dibujo (con su regla y sus números) más pequeño, para que quepan más monedas. Nada se quita. */
-    static Bitmap barra(double valor, double meta, boolean conMeta, boolean demo, int nivel) {
+    static Bitmap barra(double valor, double meta, boolean conMeta, int cart, int nivel) {
         double lleno = conMeta ? meta : escalaSinMeta(valor);
         int w = 720, h = nivel == 0 ? 76 : nivel == 1 ? 58 : 46;
         float y0 = nivel == 0 ? 6 : nivel == 1 ? 4 : 3, y1 = nivel == 0 ? 28 : nivel == 1 ? 20 : 15, rad = (y1 - y0) / 2f, letra = nivel == 0 ? 24 : nivel == 1 ? 20 : 16;
@@ -368,12 +379,12 @@ public class Widgets extends AppWidgetProvider {
     }
 
     /** El botón «Ver más / Ver menos», del color de la cartera (dibujado como imagen). */
-    static Bitmap botonMas(String texto, boolean demo) {
+    static Bitmap botonMas(String texto, int cart) {
         int w = 720, h = 88;
         Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(demo ? 0xFF0A3FB5 : 0xFFB9400E);
+        p.setColor(COLOR[cart]);
         cv.drawRoundRect(new RectF(0, 4, w, h - 4), 30, 30, p);
         p.setColor(0xFFFFFFFF); p.setTextSize(36); p.setFakeBoldText(true); p.setTextAlign(Paint.Align.CENTER);
         cv.drawText(texto, w / 2f, h / 2f + 13, p);
@@ -381,14 +392,14 @@ public class Widgets extends AppWidgetProvider {
     }
 
     /** La sirena: base oscura y cúpula con brillo, del color de la tendencia (verde sube, rojo baja, azul lateral, gris sin dato). Sin sombra. */
-    static Bitmap pastilla(String texto, boolean on, boolean demo) {
+    static Bitmap pastilla(String texto, boolean on, int cart) {
         int w = 150, h = 84;
         Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(on ? 0xE6FFFFFF : 0x33FFFFFF);
         cv.drawRoundRect(new android.graphics.RectF(0, 0, w, h), 30, 30, p);
-        p.setColor(on ? (demo ? 0xFF0A3FB5 : 0xFF8A2B0F) : 0xFFFFFFFF);
+        p.setColor(on ? COLOR_P[cart] : 0xFFFFFFFF);
         p.setTextSize(38); p.setFakeBoldText(true); p.setTextAlign(Paint.Align.CENTER);
         cv.drawText(texto, w / 2f, h / 2f + 13, p);
         return bm;
