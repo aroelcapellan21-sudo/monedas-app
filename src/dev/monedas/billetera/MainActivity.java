@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
     void irDesdeAviso(Intent i) {
         if (i != null && i.getStringExtra("ir_gan") != null) {   // G5: tocar una moneda del widget → la lista «Ganancia» con esa moneda
             String m = i.getStringExtra("ir_gan").replaceAll("[^A-Z0-9]", ""), c = "demo_b".equals(i.getStringExtra("cartera")) ? "demo_b" : ("demo".equals(i.getStringExtra("cartera")) ? "demo" : "real");
-            final String js = "(window.monedasIrGan ? (window.monedasIrGan('" + m + "', '" + c + "'), 1) : 0)";
+            final String js = "(window.monedasIrGanSeguro ? (window.monedasIrGanSeguro('" + m + "', '" + c + "'), 1) : 0)";   // 31-dic: todos los widgets piden seguridad (huella o clave) antes de mostrar nada
             i.removeExtra("ir_gan");
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
                 int vueltas = 0;
