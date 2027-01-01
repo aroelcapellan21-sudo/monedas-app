@@ -74,10 +74,22 @@ public class Avisos extends Service {
     PendingIntent abrirApp() { return abrirApp(null, null, 0); }
 
     /** 54: abre la app; con moneda (y compra), la página va a esa compra en la Billetera. */
-    PendingIntent abrirApp(String moneda, String compra, int pedido) {
+    PendingIntent abrirApp(String moneda, String compra, int pedido) { return abrirApp(moneda, compra, pedido, null); }
+
+    /** 1-ene-2027: cada aviso sabe de qué cartera es («💰 REAL:», «🧪 DEMO:», «🤖 DEMO B:»): al tocarlo la página abre la moneda en ESA cartera. */
+    static String carteraDe(String texto) {
+        if (texto == null) return null;
+        String t = texto.trim();
+        if (t.startsWith("💰")) return "real";
+        if (t.startsWith("🤖")) return "demo_b";
+        if (t.startsWith("🧪")) return "demo";
+        return null;
+    }
+
+    PendingIntent abrirApp(String moneda, String compra, int pedido, String cartera) {
         Intent i = new Intent(this, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        if (moneda != null) { i.putExtra("ir_moneda", moneda); if (compra != null) i.putExtra("ir_compra", compra); }
+        if (moneda != null) { i.putExtra("ir_moneda", moneda); if (compra != null) i.putExtra("ir_compra", compra); if (cartera != null) i.putExtra("ir_cartera", cartera); }
         return PendingIntent.getActivity(this, pedido, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
@@ -165,6 +177,7 @@ public class Avisos extends Service {
         try {   // 54: moderna — color de la app, hora, la moneda arriba, agrupadas por moneda y un botón «Ver la compra #N» / «Ver la moneda»
             java.util.regex.Matcher mm = MONEDA.matcher(texto), mc = COMPRA.matcher(texto);
             String moneda = mm.find() ? mm.group(1) : null, compra = (moneda != null && mc.find()) ? mc.group(1) : null;
+            final String cartera = carteraDe(texto);
             SharedPreferences p = pref(this);
             final Notification.Builder b = new Notification.Builder(this, CANAL_AVISOS)
                     .setSmallIcon(R.drawable.ic_noti)
@@ -174,12 +187,12 @@ public class Avisos extends Service {
                     .setStyle(new Notification.BigTextStyle().bigText(texto))
                     .setCategory(urgente ? Notification.CATEGORY_ALARM : Notification.CATEGORY_MESSAGE)
                     .setShowWhen(true).setWhen(System.currentTimeMillis())
-                    .setContentIntent(abrirApp(moneda, compra, id))
+                    .setContentIntent(abrirApp(moneda, compra, id, cartera))
                     .setAutoCancel(true);
             if (moneda != null) {
                 b.setSubText(moneda).setGroup("moneda_" + moneda);
                 String et = compra != null ? p.getString("t_compra", "Ver la compra") + " #" + compra : p.getString("t_moneda", "Ver la moneda");
-                b.addAction(new Notification.Action.Builder(null, et, abrirApp(moneda, compra, id + 500000)).build());
+                b.addAction(new Notification.Action.Builder(null, et, abrirApp(moneda, compra, id + 500000, cartera)).build());
             }
             nm.notify(id, b.build());
             // 1) la tira de arriba sale corta; 2) después el aviso queda en la bandeja (canal silencioso: no sale arriba ni suena otra vez)

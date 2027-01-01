@@ -110,8 +110,10 @@ public class MainActivity extends Activity {
         String m = i.getStringExtra("ir_moneda").replaceAll("[^A-Z0-9]", ""), c = i.getStringExtra("ir_compra");
         c = c == null ? "null" : c.replaceAll("[^0-9]", "");
         if (c.isEmpty()) c = "null";
-        final String js = "(window.monedasIrA ? (window.monedasIrA('" + m + "', " + c + "), 1) : 0)";
-        i.removeExtra("ir_moneda");
+        String car = i.getStringExtra("ir_cartera");   // 1-ene-2027: la cartera del aviso (real, demo o demo_b); sin ella, como siempre
+        car = ("real".equals(car) || "demo".equals(car) || "demo_b".equals(car)) ? "'" + car + "'" : "null";
+        final String js = "(window.monedasIrA ? (window.monedasIrA('" + m + "', " + c + ", " + car + "), 1) : 0)";
+        i.removeExtra("ir_moneda"); i.removeExtra("ir_cartera");
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
             int vueltas = 0;
             public void run() {   // espera a que la página esté cargada
