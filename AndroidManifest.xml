@@ -58,15 +58,15 @@
         <service android:name=".WidgetFilas" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
 
         <!-- G5: los widgets de la pantalla del teléfono (solo muestran; piden sus datos a la Dell). -->
-        <receiver android:name=".WidgetReal" android:exported="true" android:label="Monedas · REAL">
+        <receiver android:name=".WidgetReal" android:exported="true" android:label="Monedas · REAL" android:icon="@drawable/w_icono_real">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_real" />
         </receiver>
-        <receiver android:name=".WidgetDemo" android:exported="true" android:label="Monedas · DEMO">
+        <receiver android:name=".WidgetDemo" android:exported="true" android:label="Monedas · DEMO" android:icon="@drawable/w_icono_demo">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_demo" />
         </receiver>
-        <receiver android:name=".WidgetDemoB" android:exported="true" android:label="Monedas · DEMO B">
+        <receiver android:name=".WidgetDemoB" android:exported="true" android:label="Monedas · DEMO B" android:icon="@drawable/w_icono_demo_b">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_demo_b" />
         </receiver>
