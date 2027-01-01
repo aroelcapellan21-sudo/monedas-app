@@ -47,7 +47,7 @@ public class WidgetFilas extends RemoteViewsService {
                 }
                 JSONObject f = filas.getJSONObject(i);
                 int n = f.optInt("compras", 1);
-                v.setTextViewText(R.id.lf_moneda, f.getString("moneda") + (n > 1 ? "  ×" + n : ""));
+                v.setTextViewText(R.id.lf_moneda, f.getString("moneda") + (f.optBoolean("pausa") ? " ⏸" : "") + (n > 1 ? "  ×" + n : ""));
                 v.setTextViewText(R.id.lf_detalle, Widgets.pct(f.getDouble("pct")) + " · " + Widgets.dinero(f.getDouble("usdt"), f.isNull("pesos") ? null : f.getDouble("pesos"), simbolo));
                 boolean conMeta = !f.isNull("meta") && f.optDouble("meta", 0) > 0;
                 java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();

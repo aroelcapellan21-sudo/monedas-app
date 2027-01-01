@@ -213,7 +213,7 @@ public class Widgets extends AppWidgetProvider {
             v.setTextViewText(R.id.w_txt_mer, ficha(c.getString(R.string.w_mercado), palabra(c, em) + (m.isNull("cambio") ? "" : " " + pct(m.getDouble("cambio"))), em));
             JSONObject g = d.getJSONObject("ganando");
             int n = g.getInt("n");
-            v.setTextViewText(R.id.w_contador, c.getString(R.string.w_ganando, n, g.getInt("de")));
+            v.setTextViewText(R.id.w_contador, c.getString(R.string.w_ganando, n, g.getInt("de")) + (g.optInt("pausa") > 0 ? " · ⏸" + g.optInt("pausa") : ""));   // 1-ene-2027: monedas de la DEMO B en pausa por venta a mano
             if (n == 0) {
                 v.setTextViewText(R.id.w_total, c.getString(R.string.w_ninguna)); v.setViewVisibility(R.id.w_mas, View.GONE);
                 return v;
@@ -269,7 +269,7 @@ public class Widgets extends AppWidgetProvider {
                 int n = f.optInt("compras", 1);
                 v.setViewVisibility(F_RAIZ[q], View.VISIBLE);
                 v.setViewVisibility(F_BAR[q], View.VISIBLE);
-                v.setTextViewText(F_MON[q], f.getString("moneda") + (n > 1 ? "  ×" + n : ""));
+                v.setTextViewText(F_MON[q], f.getString("moneda") + (f.optBoolean("pausa") ? " ⏸" : "") + (n > 1 ? "  ×" + n : ""));
                 v.setTextViewText(F_DET[q], pct(f.getDouble("pct")) + " · " + dinero(f.getDouble("usdt"), f.isNull("pesos") ? null : f.getDouble("pesos"), simbolo));
                 v.setTextColor(F_MON[q], 0xFF1B2430); v.setTextColor(F_DET[q], 0xFF0E8A3C);
                 float dens = c.getResources().getDisplayMetrics().density;
